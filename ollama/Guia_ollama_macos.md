@@ -657,7 +657,7 @@ Open WebUI se conecta a Anthropic a través de su endpoint compatible con OpenAI
 3. URL: `https://api.anthropic.com/v1` (sin barra final). Clave: tu API key de Anthropic.
 4. Guarda y recarga la página: los modelos de Claude aparecen en el selector.
 
-**Desde la terminal, con el script** `anadir_anthropic_openwebui.sh`. Usa la API de administración de Open WebUI, que debe estar en marcha, y conserva las conexiones que ya tengas. Necesita una clave de API de administrador (Ajustes → Cuenta → Claves de API; si no aparece, actívalas en Panel de administración → Ajustes → General). Las claves se piden sin eco y no se guardan en ningún fichero.
+**Desde la terminal, con el script** `anadir_anthropic_openwebui.sh`. Usa la API de administración de Open WebUI, que debe estar en marcha, y conserva las conexiones que ya tengas. Te pide el correo y la contraseña de tu cuenta de administrador de Open WebUI, que usa solo para iniciar sesión y obtener un token temporal; **la contraseña no sirve como clave de API**. Si prefieres una clave de API, defínela en `OPENWEBUI_TOKEN` (Ajustes → Cuenta → Claves de API; si no aparece, actívalas en Panel de administración → Ajustes → General). Las claves y la contraseña se piden sin eco y no se guardan en ningún fichero.
 
 ```bash
 bash anadir_anthropic_openwebui.sh ver      # lista las conexiones (sin mostrar claves)
@@ -674,12 +674,16 @@ bash anadir_anthropic_openwebui.sh quitar   # elimina la conexión de Anthropic
 #
 # Variables opcionales:
 #   OPENWEBUI_URL        dirección de Open WebUI   (por defecto http://127.0.0.1:8080)
-#   OPENWEBUI_TOKEN      clave de API de un administrador (o JWT); si falta, se pide
+#   OPENWEBUI_TOKEN      clave de API de un administrador (o JWT). Si no la defines,
+#                        el script inicia sesión con el correo y la contraseña de tu
+#                        cuenta de administrador (se piden; la contraseña, sin eco)
 #   ANTHROPIC_API_KEY    clave de Anthropic; si falta, se pide
 # Las claves se piden sin eco y no se escriben en ningún fichero ni en la línea de órdenes.
 #
-# Clave de API de administrador: en Open WebUI, Ajustes → Cuenta → Claves de API.
-# Si no aparece, un administrador debe activarlas en Panel de administración → Ajustes → General.
+# La contraseña de Open WebUI NO sirve como clave de API: por eso el script la usa solo
+# para iniciar sesión y obtener un token temporal. Si prefieres una clave de API:
+# Ajustes → Cuenta → Claves de API (un administrador debe activarlas antes en
+# Panel de administración → Ajustes → General).
 set -euo pipefail
 
 ACCION="${1:-anadir}"
@@ -687,13 +691,16 @@ case "$ACCION" in ver|anadir|quitar) ;; *) echo "Uso: bash $0 [ver|anadir|quitar
 command -v python3 >/dev/null || { echo "Hace falta python3." >&2; exit 1; }
 
 export OPENWEBUI_URL="${OPENWEBUI_URL:-http://127.0.0.1:8080}"
-if [ -z "${OPENWEBUI_TOKEN:-}" ]; then
-  read -r -s -p "Clave de API de administrador de Open WebUI: " OPENWEBUI_TOKEN; echo
+export OPENWEBUI_TOKEN="${OPENWEBUI_TOKEN:-}"
+if [ -z "$OPENWEBUI_TOKEN" ]; then
+  read -r -p "Correo de la cuenta de administrador de Open WebUI: " OPENWEBUI_EMAIL
+  read -r -s -p "Contraseña: " OPENWEBUI_PASSWORD; echo
+  export OPENWEBUI_EMAIL OPENWEBUI_PASSWORD
 fi
 if [ "$ACCION" = "anadir" ] && [ -z "${ANTHROPIC_API_KEY:-}" ]; then
   read -r -s -p "Clave de API de Anthropic: " ANTHROPIC_API_KEY; echo
 fi
-export OPENWEBUI_TOKEN ACCION
+export ACCION
 export ANTHROPIC_API_KEY="${ANTHROPIC_API_KEY:-}"
 
 python3 -I - <<'PY'
@@ -704,19 +711,29 @@ TOKEN = os.environ["OPENWEBUI_TOKEN"]
 ACCION = os.environ["ACCION"]
 ANT_URL = "https://api.anthropic.com/v1"
 
-def llamar(metodo, ruta, cuerpo=None):
+def llamar(metodo, ruta, cuerpo=None, auth=True):
     datos = json.dumps(cuerpo).encode() if cuerpo is not None else None
-    req = urllib.request.Request(BASE + ruta, data=datos, method=metodo, headers={
-        "Authorization": "Bearer " + TOKEN, "Content-Type": "application/json"})
+    cab = {"Content-Type": "application/json"}
+    if auth:
+        cab["Authorization"] = "Bearer " + TOKEN
+    req = urllib.request.Request(BASE + ruta, data=datos, method=metodo, headers=cab)
     try:
         with urllib.request.urlopen(req, timeout=30) as r:
             return json.load(r)
     except urllib.error.HTTPError as e:
-        sys.exit(f"Open WebUI respondió {e.code} en {ruta}. "
-                 "Comprueba la clave de administrador y que las claves de API estén activadas; "
+        if not auth:
+            sys.exit(f"Inicio de sesión rechazado ({e.code}): revisa el correo y la contraseña.")
+        sys.exit(f"Open WebUI respondió {e.code} en {ruta}. Comprueba que la cuenta sea de "
+                 "administrador (o que la clave de API sea válida y esté permitida); "
                  "si sigue fallando, usa los pasos manuales del apartado 12.6.")
     except urllib.error.URLError as e:
         sys.exit(f"No se pudo conectar con {BASE}: {e.reason}. ¿Está en marcha Open WebUI?")
+
+if not TOKEN:
+    r = llamar("POST", "/api/v1/auths/signin",
+               {"email": os.environ["OPENWEBUI_EMAIL"], "password": os.environ["OPENWEBUI_PASSWORD"]},
+               auth=False)
+    TOKEN = r.get("token") or sys.exit("El inicio de sesión no devolvió token.")
 
 cfg = llamar("GET", "/openai/config")
 urls = list(cfg.get("OPENAI_API_BASE_URLS", []))

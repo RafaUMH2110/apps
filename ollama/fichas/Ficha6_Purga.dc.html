@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Ficha 6: purga completa de Ollama y Open WebUI</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 640px; height: 620px; box-sizing: border-box; background: #FFFFFF; font-family: 'Inter', system-ui, sans-serif; color: #14202E; display: flex; flex-direction: column">
+  <div style="background: {{accent}}; color: #FFFFFF; padding: 22px 28px 20px">
+    <div style="font-size: 12px; font-weight: 600; letter-spacing: 0.12em">FICHA 6 · PURGA</div>
+    <div style="font-size: 27px; font-weight: 700; line-height: 1.2; margin-top: 6px">Dejar el Mac como estaba</div>
+    <div style="font-size: 13.5px; margin-top: 6px; opacity: 0.95"><b>Irreversible:</b> borra sin pasar por la Papelera. Copia antes lo que quieras conservar.</div>
+  </div>
+  <div style="flex: 1; padding: 10px 28px 0; display: flex; flex-direction: column">
+    <div style="display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: center; padding: 10px 0; border-top: 1px solid #E3E8EF">
+      <code style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12.5px; line-height: 1.45; background: #EEF2F7; color: #14202E; padding: 5px 8px; border-radius: 6px; word-break: break-word">bash openwebui.sh purgar</code>
+      <span style="font-size: 13.5px; line-height: 1.4; color: #3F4D5C"><b>1.</b> Detén Open WebUI (Ctrl+C). Borra ~/openwebui-local: chats, documentos y claves. Pide escribir SI</span>
+    </div>
+    <div style="display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: center; padding: 10px 0; border-top: 1px solid #E3E8EF">
+      <code style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12.5px; line-height: 1.45; background: #EEF2F7; color: #14202E; padding: 5px 8px; border-radius: 6px; word-break: break-word">bash purgar_ollama.sh</code>
+      <span style="font-size: 13.5px; line-height: 1.4; color: #3F4D5C"><b>2.</b> Simulación: lista lo que encuentra y no borra nada</span>
+    </div>
+    <div style="display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: center; padding: 10px 0; border-top: 1px solid #E3E8EF">
+      <code style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12.5px; line-height: 1.45; background: #EEF2F7; color: #14202E; padding: 5px 8px; border-radius: 6px; word-break: break-word">bash purgar_ollama.sh --purgar</code>
+      <span style="font-size: 13.5px; line-height: 1.4; color: #3F4D5C"><b>3.</b> Borra Ollama, modelos y ajustes (~/.ollama). Pide SI</span>
+    </div>
+    <div style="display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: center; padding: 10px 0; border-top: 1px solid #E3E8EF">
+      <code style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12.5px; line-height: 1.45; background: #EEF2F7; color: #14202E; padding: 5px 8px; border-radius: 6px; word-break: break-word">brew uninstall uv</code>
+      <span style="font-size: 13.5px; line-height: 1.4; color: #3F4D5C"><b>4.</b> Solo si no lo usas para nada más</span>
+    </div>
+    <div style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; color: #3F4D5C; margin-top: 12px; padding-bottom: 4px">VERIFICACIÓN</div>
+    <div style="display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: center; padding: 9px 0; border-top: 1px solid #E3E8EF">
+      <code style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12.5px; line-height: 1.45; background: #EEF2F7; color: #14202E; padding: 5px 8px; border-radius: 6px; word-break: break-word">ls -d /Applications/Ollama.app ~/.ollama ~/openwebui-local 2>/dev/null</code>
+      <span style="font-size: 13.5px; line-height: 1.4; color: #3F4D5C">No debería mostrar ninguna ruta</span>
+    </div>
+    <div style="display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: center; padding: 9px 0; border-top: 1px solid #E3E8EF">
+      <code style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12.5px; line-height: 1.45; background: #EEF2F7; color: #14202E; padding: 5px 8px; border-radius: 6px; word-break: break-word">brew list 2>/dev/null | grep -i ollama</code>
+      <span style="font-size: 13.5px; line-height: 1.4; color: #3F4D5C">Sin resultados: ya no queda nada de Homebrew</span>
+    </div>
+    <div style="margin-top: 12px; padding: 10px 12px; background: #FFF4DB; border-radius: 8px; font-size: 12.5px; line-height: 1.45; color: #5A3A00"><b>No lo borra el script:</b> modelos en otra carpeta (OLLAMA_MODELS), líneas de ~/.zshrc, copias de seguridad, datos del navegador y Homebrew.</div>
+  </div>
+  <div style="padding: 12px 28px 16px; font-size: 11.5px; color: #5A6877; border-top: 1px solid #E3E8EF">Rafael Puerto · Dpto. de Ingeniería de Sistemas y Automática · UMH · Generado con IA · Revisado por el autor</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#8A1C1C","options":["#8A1C1C","#1F3A5F","#4A3A8C"]},"$preview":{"width":640,"height":620}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { accent: this.props.accent ?? '#8A1C1C' };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Ficha 5: diagnóstico de Ollama y Open WebUI</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 640px; height: 620px; box-sizing: border-box; background: #FFFFFF; font-family: 'Inter', system-ui, sans-serif; color: #14202E; display: flex; flex-direction: column">
+  <div style="background: {{accent}}; color: #FFFFFF; padding: 22px 28px 20px">
+    <div style="font-size: 12px; font-weight: 600; letter-spacing: 0.12em">FICHA 5 · DIAGNÓSTICO</div>
+    <div style="font-size: 27px; font-weight: 700; line-height: 1.2; margin-top: 6px">Cuando algo no responde</div>
+    <div style="font-size: 13.5px; margin-top: 6px; opacity: 0.92">Registros, puertos y variables de entorno.</div>
+  </div>
+  <div style="flex: 1; padding: 10px 28px 0; display: flex; flex-direction: column">
+    <div style="display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: center; padding: 10px 0; border-top: 1px solid #E3E8EF">
+      <code style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12.5px; line-height: 1.45; background: #EEF2F7; color: #14202E; padding: 5px 8px; border-radius: 6px; word-break: break-word">tail -n 50 ~/.ollama/logs/server.log</code>
+      <span style="font-size: 13.5px; line-height: 1.4; color: #3F4D5C">Registro del servidor de Ollama</span>
+    </div>
+    <div style="display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: center; padding: 10px 0; border-top: 1px solid #E3E8EF">
+      <code style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12.5px; line-height: 1.45; background: #EEF2F7; color: #14202E; padding: 5px 8px; border-radius: 6px; word-break: break-word">tail -n 50 ~/.ollama/logs/app.log</code>
+      <span style="font-size: 13.5px; line-height: 1.4; color: #3F4D5C">Registro de la aplicación</span>
+    </div>
+    <div style="display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: center; padding: 10px 0; border-top: 1px solid #E3E8EF">
+      <code style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12.5px; line-height: 1.45; background: #EEF2F7; color: #14202E; padding: 5px 8px; border-radius: 6px; word-break: break-word">lsof -nP -iTCP:11434 -sTCP:LISTEN</code>
+      <span style="font-size: 13.5px; line-height: 1.4; color: #3F4D5C">Qué proceso usa el puerto de Ollama</span>
+    </div>
+    <div style="display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: center; padding: 10px 0; border-top: 1px solid #E3E8EF">
+      <code style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12.5px; line-height: 1.45; background: #EEF2F7; color: #14202E; padding: 5px 8px; border-radius: 6px; word-break: break-word">lsof -nP -iTCP:8080 -sTCP:LISTEN</code>
+      <span style="font-size: 13.5px; line-height: 1.4; color: #3F4D5C">Lo mismo para Open WebUI (puerto 8080)</span>
+    </div>
+    <div style="display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: center; padding: 10px 0; border-top: 1px solid #E3E8EF">
+      <code style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12.5px; line-height: 1.45; background: #EEF2F7; color: #14202E; padding: 5px 8px; border-radius: 6px; word-break: break-word">which -a ollama</code>
+      <span style="font-size: 13.5px; line-height: 1.4; color: #3F4D5C">Qué instalaciones de ollama hay en el PATH</span>
+    </div>
+    <div style="display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: center; padding: 10px 0; border-top: 1px solid #E3E8EF">
+      <code style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12.5px; line-height: 1.45; background: #EEF2F7; color: #14202E; padding: 5px 8px; border-radius: 6px; word-break: break-word">bash comprobar_ollama.sh</code>
+      <span style="font-size: 13.5px; line-height: 1.4; color: #3F4D5C">Estado, prueba de un modelo, uso de GPU y espacio</span>
+    </div>
+    <div style="display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: center; padding: 10px 0; border-top: 1px solid #E3E8EF">
+      <code style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12.5px; line-height: 1.45; background: #EEF2F7; color: #14202E; padding: 5px 8px; border-radius: 6px; word-break: break-word">echo "${OPENAI_API_KEY:+definida}"</code>
+      <span style="font-size: 13.5px; line-height: 1.4; color: #3F4D5C">¿Hay una clave de OpenAI en tu terminal? Si es así, Open WebUI puede ofrecer modelos de pago</span>
+    </div>
+    <div style="display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: center; padding: 10px 0; border-top: 1px solid #E3E8EF">
+      <code style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12.5px; line-height: 1.45; background: #EEF2F7; color: #14202E; padding: 5px 8px; border-radius: 6px; word-break: break-word">launchctl getenv OPENAI_API_KEY</code>
+      <span style="font-size: 13.5px; line-height: 1.4; color: #3F4D5C">¿Definida también para las aplicaciones con interfaz?</span>
+    </div>
+    <div style="margin-top: 12px; padding: 10px 12px; background: #EEF2F7; border-radius: 8px; font-size: 12.5px; line-height: 1.45; color: #14202E">Si <b>ollama ps</b> indica CPU en lugar de GPU, prueba un modelo menor o reduce el contexto, y comprueba la versión.</div>
+  </div>
+  <div style="padding: 12px 28px 16px; font-size: 11.5px; color: #5A6877; border-top: 1px solid #E3E8EF">Rafael Puerto · Dpto. de Ingeniería de Sistemas y Automática · UMH · Generado con IA · Revisado por el autor</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#4A3A8C","options":["#1F3A5F","#0F5C5C","#4A3A8C"]},"$preview":{"width":640,"height":620}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { accent: this.props.accent ?? '#4A3A8C' };
+  }
+}
+</script>
+</body>
+</html>

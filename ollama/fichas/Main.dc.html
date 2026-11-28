@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Ficha 1: instalar y arrancar Ollama</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 640px; height: 620px; box-sizing: border-box; background: #FFFFFF; font-family: 'Inter', system-ui, sans-serif; color: #14202E; display: flex; flex-direction: column">
+  <div style="background: {{accent}}; color: #FFFFFF; padding: 22px 28px 20px">
+    <div style="font-size: 12px; font-weight: 600; letter-spacing: 0.12em">FICHA 1 · OLLAMA</div>
+    <div style="font-size: 27px; font-weight: 700; line-height: 1.2; margin-top: 6px">Instalar y arrancar</div>
+    <div style="font-size: 13.5px; margin-top: 6px; opacity: 0.92">Requiere macOS 14 (Sonoma) o posterior. Con GPU Metal, sin máquina virtual.</div>
+  </div>
+  <div style="flex: 1; padding: 10px 28px 0; display: flex; flex-direction: column">
+    <div style="display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: center; padding: 10px 0; border-top: 1px solid #E3E8EF">
+      <code style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12.5px; line-height: 1.45; background: #EEF2F7; color: #14202E; padding: 5px 8px; border-radius: 6px; word-break: break-word">brew install --cask ollama-app</code>
+      <span style="font-size: 13.5px; line-height: 1.4; color: #3F4D5C">Instala la aplicación (icono en la barra de menús)</span>
+    </div>
+    <div style="display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: center; padding: 10px 0; border-top: 1px solid #E3E8EF">
+      <code style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12.5px; line-height: 1.45; background: #EEF2F7; color: #14202E; padding: 5px 8px; border-radius: 6px; word-break: break-word">open -a Ollama</code>
+      <span style="font-size: 13.5px; line-height: 1.4; color: #3F4D5C">Arranca la aplicación y el servidor</span>
+    </div>
+    <div style="display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: center; padding: 10px 0; border-top: 1px solid #E3E8EF">
+      <code style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12.5px; line-height: 1.45; background: #EEF2F7; color: #14202E; padding: 5px 8px; border-radius: 6px; word-break: break-word">ollama --version</code>
+      <span style="font-size: 13.5px; line-height: 1.4; color: #3F4D5C">Versión instalada</span>
+    </div>
+    <div style="display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: center; padding: 10px 0; border-top: 1px solid #E3E8EF">
+      <code style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12.5px; line-height: 1.45; background: #EEF2F7; color: #14202E; padding: 5px 8px; border-radius: 6px; word-break: break-word">curl http://127.0.0.1:11434/api/version</code>
+      <span style="font-size: 13.5px; line-height: 1.4; color: #3F4D5C">Comprueba que el servidor responde</span>
+    </div>
+    <div style="display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: center; padding: 10px 0; border-top: 1px solid #E3E8EF">
+      <code style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12.5px; line-height: 1.45; background: #EEF2F7; color: #14202E; padding: 5px 8px; border-radius: 6px; word-break: break-word">ollama pull qwen3.5:0.8b</code>
+      <span style="font-size: 13.5px; line-height: 1.4; color: #3F4D5C">Descarga el modelo básico (alrededor de 1 GB)</span>
+    </div>
+    <div style="display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: center; padding: 10px 0; border-top: 1px solid #E3E8EF">
+      <code style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12.5px; line-height: 1.45; background: #EEF2F7; color: #14202E; padding: 5px 8px; border-radius: 6px; word-break: break-word">ollama run qwen3.5:0.8b --verbose</code>
+      <span style="font-size: 13.5px; line-height: 1.4; color: #3F4D5C">Abre un chat y muestra estadísticas de velocidad</span>
+    </div>
+    <div style="display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: center; padding: 10px 0; border-top: 1px solid #E3E8EF">
+      <code style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12.5px; line-height: 1.45; background: #EEF2F7; color: #14202E; padding: 5px 8px; border-radius: 6px; word-break: break-word">brew upgrade --cask --greedy ollama-app</code>
+      <span style="font-size: 13.5px; line-height: 1.4; color: #3F4D5C">Fuerza la actualización (la app también se actualiza sola)</span>
+    </div>
+    <div style="display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: center; padding: 10px 0; border-top: 1px solid #E3E8EF">
+      <code style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12.5px; line-height: 1.45; background: #EEF2F7; color: #14202E; padding: 5px 8px; border-radius: 6px; word-break: break-word">bash instalar_ollama.sh [modelo]</code>
+      <span style="font-size: 13.5px; line-height: 1.4; color: #3F4D5C">Hace todo lo anterior con el script del manual</span>
+    </div>
+  </div>
+  <div style="padding: 12px 28px 16px; font-size: 11.5px; color: #5A6877; border-top: 1px solid #E3E8EF">Rafael Puerto · Dpto. de Ingeniería de Sistemas y Automática · UMH · Generado con IA · Revisado por el autor</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#1F3A5F","options":["#1F3A5F","#0F5C5C","#4A3A8C"]},"$preview":{"width":640,"height":620}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { accent: this.props.accent ?? '#1F3A5F' };
+  }
+}
+</script>
+</body>
+</html>

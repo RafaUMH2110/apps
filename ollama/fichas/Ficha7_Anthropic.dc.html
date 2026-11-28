@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Ficha 7: Anthropic en Open WebUI</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 640px; height: 620px; box-sizing: border-box; background: #FFFFFF; font-family: 'Inter', system-ui, sans-serif; color: #14202E; display: flex; flex-direction: column">
+  <div style="background: {{accent}}; color: #FFFFFF; padding: 22px 28px 20px">
+    <div style="font-size: 12px; font-weight: 600; letter-spacing: 0.12em">FICHA 7 · MODELOS EXTERNOS</div>
+    <div style="font-size: 27px; font-weight: 700; line-height: 1.2; margin-top: 6px">Anthropic en Open WebUI</div>
+    <div style="font-size: 13.5px; margin-top: 6px; opacity: 0.92">Pago por token, contra el crédito de tu cuenta de la consola. Open WebUI en marcha.</div>
+  </div>
+  <div style="flex: 1; padding: 10px 28px 0; display: flex; flex-direction: column">
+    <div style="display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: center; padding: 10px 0; border-top: 1px solid #E3E8EF">
+      <code style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12.5px; line-height: 1.45; background: #EEF2F7; color: #14202E; padding: 5px 8px; border-radius: 6px; word-break: break-word">Settings → Admin → Connections → Add Connection</code>
+      <span style="font-size: 13.5px; line-height: 1.4; color: #3F4D5C">Añadir una conexión; si hay selector, proveedor Anthropic</span>
+    </div>
+    <div style="display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: center; padding: 10px 0; border-top: 1px solid #E3E8EF">
+      <code style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12.5px; line-height: 1.45; background: #EEF2F7; color: #14202E; padding: 5px 8px; border-radius: 6px; word-break: break-word">https://api.anthropic.com/v1</code>
+      <span style="font-size: 13.5px; line-height: 1.4; color: #3F4D5C">URL de la conexión, sin barra final; clave: tu API key de Anthropic</span>
+    </div>
+    <div style="display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: center; padding: 10px 0; border-top: 1px solid #E3E8EF">
+      <code style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12.5px; line-height: 1.45; background: #EEF2F7; color: #14202E; padding: 5px 8px; border-radius: 6px; word-break: break-word">bash anadir_anthropic_openwebui.sh anadir</code>
+      <span style="font-size: 13.5px; line-height: 1.4; color: #3F4D5C">Lo mismo desde la terminal; pide las claves sin eco</span>
+    </div>
+    <div style="display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: center; padding: 10px 0; border-top: 1px solid #E3E8EF">
+      <code style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12.5px; line-height: 1.45; background: #EEF2F7; color: #14202E; padding: 5px 8px; border-radius: 6px; word-break: break-word">bash anadir_anthropic_openwebui.sh ver</code>
+      <span style="font-size: 13.5px; line-height: 1.4; color: #3F4D5C">Lista las conexiones; con quitar elimina la de Anthropic</span>
+    </div>
+    <div style="display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: center; padding: 10px 0; border-top: 1px solid #E3E8EF">
+      <code style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12.5px; line-height: 1.45; background: #EEF2F7; color: #14202E; padding: 5px 8px; border-radius: 6px; word-break: break-word">Admin → Interface → External Task Model</code>
+      <span style="font-size: 13.5px; line-height: 1.4; color: #3F4D5C">Poner un modelo barato: títulos y etiquetas también se facturan</span>
+    </div>
+    <div style="display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: center; padding: 10px 0; border-top: 1px solid #E3E8EF">
+      <code style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12.5px; line-height: 1.45; background: #EEF2F7; color: #14202E; padding: 5px 8px; border-radius: 6px; word-break: break-word">Admin Panel → Settings → Models</code>
+      <span style="font-size: 13.5px; line-height: 1.4; color: #3F4D5C">Ocultar los modelos que no uses</span>
+    </div>
+    <div style="display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: center; padding: 10px 0; border-top: 1px solid #E3E8EF">
+      <code style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12.5px; line-height: 1.45; background: #EEF2F7; color: #14202E; padding: 5px 8px; border-radius: 6px; word-break: break-word">unset OPENAI_API_KEY ANTHROPIC_API_KEY</code>
+      <span style="font-size: 13.5px; line-height: 1.4; color: #3F4D5C">Línea opcional antes de exec en openwebui.sh, para no heredar claves del shell</span>
+    </div>
+  </div>
+  <div style="padding: 12px 28px 16px; font-size: 11.5px; color: #5A6877; border-top: 1px solid #E3E8EF">Rafael Puerto · Dpto. de Ingeniería de Sistemas y Automática · UMH · Generado con IA · Revisado por el autor</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#0F5C5C","options":["#1F3A5F","#0F5C5C","#4A3A8C"]},"$preview":{"width":640,"height":620}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { accent: this.props.accent ?? '#0F5C5C' };
+  }
+}
+</script>
+</body>
+</html>

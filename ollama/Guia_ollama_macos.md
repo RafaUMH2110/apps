@@ -140,6 +140,7 @@ bash instalar_ollama.sh qwen3.5:2b      # otro modelo
 | `qwen3.5:0.8b` | Primera prueba; ocupa alrededor de 1 GB. Se equivoca con facilidad |
 | `qwen3.5:2b` | Siguiente paso, todavía ligero |
 | `qwen3.5:4b` | Debería responder mejor y es razonable para 24 GB |
+| `qwen3.5:9b` | Salto de calidad razonable en 24 GB; ver apartado 5.1 |
 
 ```bash
 ollama pull qwen3.5:0.8b             # descargar
@@ -161,6 +162,34 @@ Dentro del chat:
 | `/bye` | Sale |
 
 Los modelos cuya etiqueta incluye `cloud` se ejecutan en servidores remotos. Para trabajar en local, no los uses.
+
+### 5.1 Elegir modelo según la memoria
+
+Los tamaños son los de descarga que indica la biblioteca de Ollama para la familia `qwen3.5`; varían según la cuantización.
+
+| Modelo | Descarga | Con 24 GB |
+|---|---|---|
+| `qwen3.5:0.8b` | 1,2–1,3 GB | De sobra; solo para comprobar que todo funciona |
+| `qwen3.5:2b` | 2,7–3,1 GB | De sobra |
+| `qwen3.5:4b` | 3,3–4,0 GB | De sobra |
+| `qwen3.5:9b` | 6,6–7,6 GB | **Recomendado**: cabe con holgura junto a Open WebUI y el navegador |
+| `qwen3.5:27b` | 17–20 GB | No recomendado: deja unos 5–7 GB para macOS y el resto, y es probable que se llegue al intercambio |
+| `qwen3.5:35b` | 22 GB | No cabe |
+
+Con una carga como la del ejemplo de la guía (16 GB de memoria usada, sin intercambio y presión en verde), pasar de un modelo de 4 GB a uno de unos 7 GB sigue dejando margen. Dos reglas prácticas:
+
+- Elige un modelo cuyo tamaño de descarga sea como mucho la mitad de tu memoria, y menos si vas a usar contextos largos: el contexto (`num_ctx`) también consume memoria.
+- macOS no suele ofrecer a la GPU toda la memoria del equipo, así que un modelo que roce los 24 GB no va a funcionar bien aunque «quepa» sobre el papel.
+
+Para probar el 9b y comprobar que usa la GPU:
+
+```bash
+ollama pull qwen3.5:9b
+ollama run qwen3.5:9b --verbose
+ollama ps        # en otra terminal; debe indicar 100% GPU
+```
+
+Si `ollama ps` muestra un reparto con CPU, el modelo no cabe entero en la memoria de la GPU. Si el Monitor de Actividad pasa la presión de memoria a amarillo o empieza a usar intercambio, baja de modelo o reduce el contexto. Con el 9b puedes subir `num_ctx` a 8192 o 16384 sin problema; con el 27b ese margen desaparece.
 
 ## 6. API local
 
@@ -442,7 +471,7 @@ Escribe un script de Python que lea un CSV con las columnas talla,cantidad
 y dibuje un gráfico de barras con matplotlib. Comenta cada línea.
 ```
 
-Con `qwen3.5:0.8b` las respuestas llegan rápido, pero se equivoca a menudo: úsalo para comprobar que todo funciona, no para contenido que vayas a dar por bueno. Para trabajar, `qwen3.5:4b` es una base más razonable con 24 GB de memoria.
+Con `qwen3.5:0.8b` las respuestas llegan rápido, pero se equivoca a menudo: úsalo para comprobar que todo funciona, no para contenido que vayas a dar por bueno. Para trabajar, `qwen3.5:4b` es una base más razonable y `qwen3.5:9b` es el mejor punto de partida con 24 GB (apartado 5.1).
 
 Los modelos `qwen3.5` pueden razonar antes de responder, lo que alarga la espera. En la terminal se desactiva con `/set nothink`; en Open WebUI busca el control de razonamiento del propio chat o del modelo. No he comprobado dónde aparece en tu versión.
 
@@ -541,7 +570,7 @@ En la práctica:
 
 | Qué hacer | Cómo | Dónde |
 |---|---|---|
-| Descargar un modelo más capaz | `ollama pull qwen3.5:4b` | Apartado 5 |
+| Descargar un modelo más capaz | `ollama pull qwen3.5:9b` | Apartado 5.1 |
 | Repartir el trabajo de fondo | Configurar el *Local Task Model* | Apartado 11.3 |
 | Preguntar a tus documentos | Crear una base de conocimiento | Apartado 11.4 |
 | Dejar fijas tus instrucciones | Crear un modelo propio | Apartado 11.5 |
@@ -1052,4 +1081,5 @@ Esta orden quita la aplicación; no garantiza el borrado de sus datos.
 - Cask `ollama-app`: <https://github.com/Homebrew/homebrew-cask/blob/main/Casks/o/ollama-app.rb>
 - Prueba de desinstalación con Homebrew: <https://mole.fit/tested-apps/ollama>
 - Modelo: <https://ollama.com/library/qwen3.5:0.8b>
+- Etiquetas y tamaños de qwen3.5: <https://ollama.com/library/qwen3.5/tags>
 - Guía de UTM: <https://computingforgeeks.com/?p=181950>

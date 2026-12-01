@@ -918,6 +918,18 @@ done
 # 5. Comprobacion
 echo; echo "Restos en las rutas conocidas (vacio = ninguno):"
 listar
+echo; echo "Comprobaciones finales:"
+fallos=0
+comprobar() {  # comprobar "descripcion" <0 si esta bien>
+  if [ "$2" -eq 0 ]; then echo "  OK     $1"; else echo "  AVISO  $1"; fallos=1; fi
+}
+command -v ollama >/dev/null 2>&1;                         comprobar "el comando ollama ya no existe" $(( $? == 0 ))
+curl -fs --max-time 3 http://127.0.0.1:11434 >/dev/null 2>&1; comprobar "no hay servidor en el puerto 11434" $(( $? == 0 ))
+[ -e "$HOME/.ollama" ];                                    comprobar "~/.ollama no existe" $(( $? == 0 ))
+if command -v brew >/dev/null 2>&1; then
+  brew list 2>/dev/null | grep -qi ollama;                 comprobar "Homebrew no tiene paquetes de ollama" $(( $? == 0 ))
+fi
+[ "$fallos" -eq 0 ] && echo "  Todo limpio." || echo "  Revisa los AVISO: queda algo de Ollama."
 echo; echo "Otros ficheros con 'ollama' en el nombre (revisalos a mano):"
 find "$HOME/Library" /Library/LaunchAgents /Library/LaunchDaemons -iname '*ollama*' -prune -print 2>/dev/null
 ```
@@ -1043,6 +1055,16 @@ rm -rf "$BASE"
 echo
 if [ -e "$BASE" ]; then echo "No se pudo borrar $BASE por completo."; exit 1; fi
 echo "Eliminado: $BASE"
+
+echo; echo "Comprobaciones finales:"
+fallos=0
+comprobar() {  # comprobar "descripcion" <0 si esta bien>
+  if [ "$2" -eq 0 ]; then echo "  OK     $1"; else echo "  AVISO  $1"; fallos=1; fi
+}
+[ -e "$BASE" ];                                comprobar "$BASE no existe" $(( $? == 0 ))
+en_uso;                                        comprobar "nada escucha en el puerto $PUERTO" $(( $? == 0 ))
+pgrep -f 'open-webui' >/dev/null 2>&1;         comprobar "no hay procesos open-webui" $(( $? == 0 ))
+[ "$fallos" -eq 0 ] && echo "  Todo limpio." || echo "  Revisa los AVISO."
 echo "No se ha tocado: Ollama y sus modelos, el navegador (datos de localhost:8080) ni lineas de ~/.zshrc."
 ```
 

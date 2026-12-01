@@ -73,5 +73,17 @@ done
 # 5. Comprobacion
 echo; echo "Restos en las rutas conocidas (vacio = ninguno):"
 listar
+echo; echo "Comprobaciones finales:"
+fallos=0
+comprobar() {  # comprobar "descripcion" <0 si esta bien>
+  if [ "$2" -eq 0 ]; then echo "  OK     $1"; else echo "  AVISO  $1"; fallos=1; fi
+}
+command -v ollama >/dev/null 2>&1;                         comprobar "el comando ollama ya no existe" $(( $? == 0 ))
+curl -fs --max-time 3 http://127.0.0.1:11434 >/dev/null 2>&1; comprobar "no hay servidor en el puerto 11434" $(( $? == 0 ))
+[ -e "$HOME/.ollama" ];                                    comprobar "~/.ollama no existe" $(( $? == 0 ))
+if command -v brew >/dev/null 2>&1; then
+  brew list 2>/dev/null | grep -qi ollama;                 comprobar "Homebrew no tiene paquetes de ollama" $(( $? == 0 ))
+fi
+[ "$fallos" -eq 0 ] && echo "  Todo limpio." || echo "  Revisa los AVISO: queda algo de Ollama."
 echo; echo "Otros ficheros con 'ollama' en el nombre (revisalos a mano):"
 find "$HOME/Library" /Library/LaunchAgents /Library/LaunchDaemons -iname '*ollama*' -prune -print 2>/dev/null

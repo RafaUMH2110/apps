@@ -63,4 +63,14 @@ rm -rf "$BASE"
 echo
 if [ -e "$BASE" ]; then echo "No se pudo borrar $BASE por completo."; exit 1; fi
 echo "Eliminado: $BASE"
+
+echo; echo "Comprobaciones finales:"
+fallos=0
+comprobar() {  # comprobar "descripcion" <0 si esta bien>
+  if [ "$2" -eq 0 ]; then echo "  OK     $1"; else echo "  AVISO  $1"; fallos=1; fi
+}
+[ -e "$BASE" ];                                comprobar "$BASE no existe" $(( $? == 0 ))
+en_uso;                                        comprobar "nada escucha en el puerto $PUERTO" $(( $? == 0 ))
+pgrep -f 'open-webui' >/dev/null 2>&1;         comprobar "no hay procesos open-webui" $(( $? == 0 ))
+[ "$fallos" -eq 0 ] && echo "  Todo limpio." || echo "  Revisa los AVISO."
 echo "No se ha tocado: Ollama y sus modelos, el navegador (datos de localhost:8080) ni lineas de ~/.zshrc."

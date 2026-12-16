@@ -16,8 +16,11 @@ interfaz completa.**
 ## Niveles de acceso
 
 Si el servicio tiene contraseñas puestas, la app arranca en **solo lectura**: se ven los dispositivos y sus medidas,
-pero los controles están desactivados. El escudo de la cabecera pide la contraseña y abre una sesión que dura
-mientras la pestaña siga abierta; el distintivo de la cabecera dice en qué nivel estás.
+pero los controles están desactivados. El escudo de la cabecera pide la contraseña y abre una sesión; el distintivo de la cabecera dice en qué nivel estás.
+Desde la 1.0.1 la sesión y la contraseña se **guardan en el iPad**: al cerrar y abrir la app sigues dentro, y cuando la sesión
+caduca en el servicio (7 días la de usuario, 12 h la de administrador) la app entra sola con la contraseña guardada. *Salir* o
+*Ajustes → Contraseña de acceso → Olvidar* las borran. Safari y el icono de la pantalla de inicio guardan sus datos por separado:
+la contraseña hay que escribirla una vez en cada uno.
 
 | Con qué entras | Ve los datos | Maneja los dispositivos | Configura |
 |---|---|---|---|

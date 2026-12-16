@@ -302,11 +302,21 @@ const prefs = {
   set(k, v) { try { localStorage.setItem("telehome." + k, JSON.stringify(v)); } catch (e) { /* sin almacenamiento */ } },
   del(k) { try { localStorage.removeItem("telehome." + k); } catch (e) { /* sin almacenamiento */ } },
 };
-/* El token de administrador vive solo en esta pestaña */
-const sess = {
-  get(k) { try { return sessionStorage.getItem("telehome." + k) || ""; } catch (e) { return ""; } },
-  set(k, v) { try { v ? sessionStorage.setItem("telehome." + k, v) : sessionStorage.removeItem("telehome." + k); } catch (e) { /* sin almacenamiento */ } },
+/* Sesión de usuario o de administrador: el token se guarda en el dispositivo (en el iPhone la app se cierra
+   y se abre sin parar, y con sessionStorage habría que escribir la contraseña cada vez). Caduca en el
+   servicio: 7 días la de usuario y 12 h la de administrador. */
+const SESION = {
+  get() { const t = prefs.get("sesion", ""); return typeof t === "string" ? t : ""; },
+  set(t) { if (t) prefs.set("sesion", t); else prefs.del("sesion"); },
 };
+/* Contraseña de usuario o de administrador, guardada para entrar sola cuando la sesión caduca. Se borra al salir. */
+const ACCESO = {
+  get() { const t = prefs.get("acceso", ""); return typeof t === "string" ? t : ""; },
+  set(pw) { if (pw) prefs.set("acceso", pw); else prefs.del("acceso"); },
+  clear() { prefs.del("acceso"); },
+};
+/* Pide a iOS que no borre lo guardado (contraseñas y sesión) cuando falte espacio; si no puede, no pasa nada */
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* ignorar */ }
 
 /* Contraseña del servicio (HTTP Basic). Va en nuestras peticiones, así el navegador no abre su diálogo.
    Se guarda en este dispositivo para no pedirla cada vez; Ajustes permite olvidarla. */
@@ -431,7 +441,7 @@ const APP = {
   hidden: new Set(),       // series ocultas en la gráfica
   needAuth: false,         // el servicio pide contraseña (HTTP Basic)
   /* nivel: "none" solo lectura · "user" maneja los dispositivos · "admin" además configura */
-  admin: { nivel: "admin", adminRequired: false, userRequired: false, token: sess.get("admin") },
+  admin: { nivel: "admin", adminRequired: false, userRequired: false, token: SESION.get() },
   error: "",
   busy: new Set(),
 };
@@ -447,7 +457,7 @@ async function api(path, opt = {}) {
   let data = null;
   try { data = await r.json(); } catch (e) { /* respuesta no JSON */ }
   if (r.status === 403 && data && data.admin_required) {        // la sesión caducó o el nivel no basta
-    if (data.nivel_necesario !== "admin" || APP.admin.nivel !== "user") { APP.admin.nivel = "none"; APP.admin.token = ""; sess.set("admin", ""); }
+    if (data.nivel_necesario !== "admin" || APP.admin.nivel !== "user") { APP.admin.nivel = "none"; APP.admin.token = ""; SESION.set(""); }
   }
   if (!r.ok) { const err = new Error((data && data.error) || ("Error " + r.status)); err.status = r.status; throw err; }
   return data;
@@ -505,15 +515,23 @@ async function loadState() {
       APP.admin.adminRequired = !!(a && a.required); APP.admin.userRequired = false;
       APP.admin.nivel = a ? (a.active ? "admin" : "none") : "admin";
     }
-    if (!pideClave() && APP.admin.token) { APP.admin.token = ""; sess.set("admin", ""); }
+    if (!pideClave() && APP.admin.token) { APP.admin.token = ""; SESION.set(""); }
     APP.error = ""; APP.needAuth = false; APP.updated = Date.now();
     fixMetric();
+    /* Sesión caducada (o app recién abierta con el token vencido): entra sola con la contraseña guardada */
+    if (pideClave() && APP.admin.nivel === "none" && ACCESO.get() && !APP.reentrando) {
+      APP.reentrando = true;
+      try { await entrarAdmin(ACCESO.get()); return await loadState(); }
+      catch (e) { if (e.status === 403) ACCESO.clear(); }   // la contraseña ya no vale: se pedirá de nuevo
+      finally { APP.reentrando = false; }
+    }
     return true;
   } catch (e) {
     if (e.status === 401) {
       APP.needAuth = true;
       APP.error = AUTH.hdr ? "La contraseña del servicio no es correcta." : "El servicio pide contraseña.";
-      AUTH.clear();   // una contraseña rechazada no se conserva
+      /* La contraseña guardada no se borra aquí: un 401 suelto (proxy, reinicio del servicio) no debe hacer que
+         haya que escribirla otra vez. Si de verdad es otra, al escribirla en la hoja sustituye a la guardada. */
     }
     else APP.error = e.message === "Failed to fetch" || e.name === "TypeError" ? "Sin conexión con el servicio." : e.message;
     if (e.status !== 401) APP.base = null;
@@ -548,12 +566,13 @@ async function entrarAdmin(password) {
     r.nivel = "admin";
   }
   APP.admin.token = r.token || ""; APP.admin.nivel = r.nivel || "admin";
-  sess.set("admin", APP.admin.token);
+  SESION.set(APP.admin.token);
+  if (r.token) ACCESO.set(password);
   return APP.admin.nivel;
 }
 async function salirAdmin() {
   try { await api("logout", { method: "POST", body: {} }); } catch (e) { /* el token se tira igualmente */ }
-  APP.admin.token = ""; APP.admin.nivel = "none"; sess.set("admin", "");
+  APP.admin.token = ""; APP.admin.nivel = "none"; SESION.set(""); ACCESO.clear();   // al salir, no vuelve a entrar sola
 }
 const pideClave = () => APP.admin.adminRequired || APP.admin.userRequired;
 const puedeMandar = () => APP.admin.nivel === "user" || APP.admin.nivel === "admin";
@@ -1082,6 +1101,12 @@ function panelAjustes() {
   } else {
     rows.append(filaAjuste("Sesión", "Este servicio no pide contraseña: se puede manejar todo.", el("span", { class: "ro", text: "abierto" })));
   }
+  /* contraseña de usuario o de administrador guardada en este dispositivo */
+  if (ACCESO.get()) {
+    rows.append(filaAjuste("Contraseña de acceso", "Guardada en este dispositivo: entra sola cuando caduca la sesión.",
+      el("button", { class: "act", type: "button", text: "Olvidar",
+        onclick: async () => { ACCESO.clear(); await salirAdmin(); toast("Contraseña olvidada: vuelves al modo de solo lectura."); await recargar(); } })));
+  }
   /* contraseña del servicio guardada en este dispositivo */
   if (AUTH.hdr) {
     rows.append(filaAjuste("Contraseña del servicio", "Guardada en este dispositivo.",
@@ -1157,7 +1182,7 @@ function diasProg(d) {
 }
 const nombreProg = (id) => { const d = devs().find((x) => x.id === id); return d ? d.name : id; };
 function pedirAdmin(texto) {
-  hoja({ titulo: "Entrar", texto: texto || "Escribe tu contraseña. La de usuario permite manejar los dispositivos; la de administrador, además, configurarlo todo.",
+  hoja({ titulo: "Entrar", texto: texto || "Escribe tu contraseña. La de usuario permite manejar los dispositivos; la de administrador, además, configurarlo todo. Se recuerda en este dispositivo hasta que pulses Salir.",
     campo: "Contraseña", ok: "Entrar",
     onOk: async (pw) => {
       try { await entrarAdmin(pw); } catch (e) { return e.message; }
@@ -1220,7 +1245,7 @@ function pintarAviso() {
 /* =====================================================================
    TeleHome · iPhone — armazón de una columna con pestañas abajo
    ===================================================================== */
-const VERSION = "1.0.0", MODIFICADO = "2026-11-25 17:32", LAYOUT_LABEL = "iPhone";
+const VERSION = "1.0.1", MODIFICADO = "2026-12-16 18:35", LAYOUT_LABEL = "iPhone";
 const PESTANAS = [
   ["dispositivos", "Dispositivos", ICONOS.lista],
   ["grafica", "Gráfica", ICONOS.grafica],

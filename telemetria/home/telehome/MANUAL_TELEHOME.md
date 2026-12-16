@@ -518,8 +518,10 @@ vez; al pasarse, se descartan las abiertas hace más tiempo. Los tokens llevan u
 contraseñas: **cambiar cualquiera de ellas invalida todas las sesiones abiertas**, salvo la del administrador
 que hace el cambio, que recibe un token nuevo en la respuesta.
 
-La app guarda el token de usuario en `localStorage`, para que la sesión aguante cerrar la pestaña durante esos
-7 días, y el de administrador en `sessionStorage`, donde se pierde al cerrarla.
+La app completa guarda el token de usuario en `localStorage`, para que la sesión aguante cerrar la pestaña durante esos
+7 días, y el de administrador en `sessionStorage`, donde se pierde al cerrarla. Las apps de iPhone y iPad (desde la
+1.0.1) guardan en `localStorage` el token de los dos niveles y, además, la contraseña para volver a entrar sola cuando
+caduca (ver el apartado 10).
 
 **Cerrar las sesiones de usuario.** Un administrador puede echar a los usuarios de confianza sin tocar las
 contraseñas: `POST api/sessions/revoke-users` borra todas las sesiones de ese nivel y responde cuántas ha
@@ -683,6 +685,16 @@ Buscan la API en este orden: la URL puesta a mano en Ajustes, `/rafa/telehome/ap
 antigua `/rafa/telehome/enchufes/api/`. Respetan los tres niveles y muestran el distintivo correspondiente. El
 intervalo de refresco es configurable (3, 5, 10 o 30 s).
 
+**Sesión y contraseñas (desde la 1.0.1).** En un móvil o una tableta la app se cierra y se abre a menudo, así que la
+sesión no puede depender de la pestaña. El token de sesión (`telehome.sesion`) se guarda en el dispositivo y dura lo que
+dure en el servicio (7 días el de usuario, 12 h el de administrador). La contraseña con la que se entró
+(`telehome.acceso`) también se guarda: si al abrir la app o al refrescar el servicio dice que la sesión ya no vale, la app
+vuelve a entrar sola. Si esa contraseña ya no es válida (se cambió en el servicio), se borra y se pide de nuevo. *Salir* y
+*Ajustes → Contraseña de acceso → Olvidar* borran la sesión y la contraseña, y la app no vuelve a entrar sola. La
+contraseña del servicio (`telehome.clave`, la de HTTP Basic) se guardaba ya, y desde la 1.0.1 un 401 suelto no la borra.
+La app pide además al navegador que no purgue lo guardado (`navigator.storage.persist`). Safari y el icono de la
+pantalla de inicio tienen almacenamiento separado: hay que escribir la contraseña una vez en cada uno.
+
 Las dos comparten núcleo: catálogo, cliente de la API, sesión y gráfica son el mismo código, así que **una
 corrección en una hay que llevarla a la otra**.
 
@@ -772,8 +784,9 @@ El token de sesión (`telehome_admin`) va en `localStorage` si es de usuario de 
 `sessionStorage` si es de administrador. En `sessionStorage` va también la contraseña del servicio, si no se
 marcó «Recordar».
 
-Las apps de iPhone y iPad usan el prefijo `telehome.`: `telehome.api`, `telehome.range`, `telehome.poll` y
-`telehome.admin`.
+Las apps de iPhone y iPad usan el prefijo `telehome.`: `telehome.api`, `telehome.range`, `telehome.poll`,
+`telehome.sesion` (token de sesión, de usuario o de administrador), `telehome.acceso` (contraseña de usuario o de
+administrador) y `telehome.clave` (contraseña del servicio). Todas están en `localStorage`.
 
 ---
 
@@ -1054,4 +1067,4 @@ curl -s http://SERVIDOR/rafa/telehome/api/health
 
 ---
 
-*Última modificación: 2026-11-25 22:25*
+*Última modificación: 2026-12-16 18:41*

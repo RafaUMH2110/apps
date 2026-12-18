@@ -15,7 +15,6 @@ Es **una sola página** (`index.html`, sin dependencias) que habla con el servic
 |---|---|
 | **Dispositivos** | Enchufes y luces con su interruptor (apagar pide confirmación), luces con brillo, blanco y color, persianas con subir/parar/bajar, y la temperatura y humedad de los sensores |
 | **Horarios** | Crear, cambiar, activar, desactivar y eliminar horarios de **encender o apagar** un dispositivo a una hora, en los días que se marquen |
-| **Ajustes** | Estado del acceso, cambiar las claves guardadas y la URL del servicio |
 
 ## Las claves, una sola vez
 
@@ -46,7 +45,7 @@ Los horarios funcionan con la app cerrada: los ejecuta el servicio. Sin días ma
 2. `instalar-todo` copia el repo `apps` al webroot: esta carpeta queda publicada sin más.
 3. En el móvil: *Compartir → Añadir a pantalla de inicio*; se abre a pantalla completa, como una app.
 
-La API se busca en la URL guardada en *Ajustes*, luego en `/rafa/telehome/api/` y, por último, en `api/` relativa a la página.
+La API se busca en `/rafa/telehome/api/` y, por último, en `api/` relativa a la página.
 
 ## Probar en local
 
@@ -62,7 +61,7 @@ cd - && python3 servir.py                   # app en http://127.0.0.1:8080/
 | Fichero | Para qué |
 |---|---|
 | `index.html` | La app completa (HTML, CSS y JavaScript); el pie muestra la última modificación |
-| `apple-touch-icon.png` | Icono de 180×180 para la pantalla de inicio |
+| `apple-touch-icon.png` | Icono de 180×180 para la pantalla de inicio (casa con una familia) |
 | `servir.py` | Servidor de pruebas |
 
 El núcleo (catálogo, cliente de la API, luces) viene de `telehome-iphone`; lo que se corrija allí en las luces o en el

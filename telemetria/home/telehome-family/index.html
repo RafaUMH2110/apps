@@ -104,7 +104,7 @@ input { -webkit-user-select:text; user-select:text; }
 .seg button { flex:1 0 auto; min-height:32px; padding:0 12px; border:none; background:transparent; border-radius:7px; font-size:14px; font-weight:600; color:var(--ink2); white-space:nowrap; }
 .seg button[aria-pressed="true"] { background:var(--segsel); color:var(--ink); box-shadow:0 1px 2px rgba(0,0,0,.12); }
 
-/* ---- Formularios y filas de ajustes ---- */
+/* ---- Formularios y filas ---- */
 .rows { background:var(--surface); border-radius:14px; overflow:hidden; }
 .row { display:flex; align-items:center; gap:12px; padding:12px 14px; border-top:.5px solid var(--border); min-height:48px; }
 .row:first-child { border-top:none; }
@@ -254,7 +254,7 @@ main { padding:12px 16px calc(52px + env(safe-area-inset-bottom) + 28px); }
    horarios de encendido y apagado: sin gráficas, sin resumen y sin consumos. Sin librerías externas.
    ===================================================================== */
 "use strict";
-const VERSION = "1.0.0", MODIFICADO = "2026-12-18 16:02";
+const VERSION = "1.0.0", MODIFICADO = "2026-12-18 22:30";
 
 /* ---------- utilidades ---------- */
 /* ---------- utilidades ---------- */
@@ -306,7 +306,7 @@ const ACCESO = {
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* ignorar */ }
 
 /* Contraseña del servicio (HTTP Basic). Va en nuestras peticiones, así el navegador no abre su diálogo.
-   Se guarda en este dispositivo para no pedirla cada vez; Ajustes permite olvidarla. */
+   Se guarda en este dispositivo para no pedirla cada vez. */
 const AUTH = {
   hdr: "",
   load() { const pw = prefs.get("clave", ""); this.hdr = pw ? "Basic " + btoa(unescape(encodeURIComponent(":" + pw))) : ""; },
@@ -543,7 +543,6 @@ function estadoTexto(d) {
 /* ---------- iconos y avisos ---------- */
 const ICONOS = {
   refrescar: "M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6",
-  ajustes: "M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6",
   lista: "M4 6h16M4 12h16M4 18h16",
   reloj: "M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z",
   subir: "M6 15l6-6 6 6", parar: "M7 7h10v10H7z", bajar: "M6 9l6 6 6-6",
@@ -861,53 +860,12 @@ function abrirHorario(x) {
   pinta();
 }
 
-/* ---------- panel: ajustes ---------- */
-function filaAjuste(lab, sub, accion) {
-  return el("div", { class: "row" }, el("div", { class: "lab" }, lab, sub ? el("small", { text: sub }) : null), accion);
-}
-function panelAjustes() {
-  const caja = el("div");
-  const rows = el("div", { class: "rows" });
-  /* acceso: las claves se escriben una sola vez y se recuerdan en este dispositivo */
-  if (pideClave()) {
-    const dentro = puedeMandar();
-    rows.append(filaAjuste("Acceso", dentro
-        ? "Claves guardadas en este dispositivo. No caducan: solo se vuelven a pedir si se cambian en TeleHome Pro."
-        : "Escribe la clave de usuario para encender, apagar y programar.",
-      dentro ? el("span", { class: "ro", text: "listo" })
-        : el("button", { class: "act", type: "button", text: "Escribir", onclick: () => pedirUsuario() })));
-    rows.append(filaAjuste("Cambiar las claves", "Borra las claves guardadas en este dispositivo y las pide de nuevo.",
-      el("button", { class: "act danger", type: "button", text: "Cambiar", onclick: () => hoja({
-        titulo: "¿Cambiar las claves?", texto: "Se borrarán las claves guardadas en este dispositivo y la app las pedirá de nuevo.",
-        ok: "Borrar", okClase: "danger",
-        onOk: async () => { await salirSesion(); AUTH.clear(); APP.base = null; yaPedida.serv = yaPedida.usu = false; await recargar(); return ""; } }) })));
-  } else if (AUTH.hdr) {
-    rows.append(filaAjuste("Clave del servidor", "Guardada en este dispositivo.",
-      el("button", { class: "act", type: "button", text: "Olvidar",
-        onclick: async () => { AUTH.clear(); APP.base = null; yaPedida.serv = false; toast("Clave del servidor olvidada."); await recargar(); } })));
-  } else {
-    rows.append(filaAjuste("Acceso", "Este servicio no pide claves: se puede manejar todo.", el("span", { class: "ro", text: "abierto" })));
-  }
-  /* API */
-  const manual = prefs.get("api", "");
-  const inp = el("input", { type: "text", value: manual, placeholder: APP.base || "/rafa/telehome/api/", spellcheck: "false", "aria-label": "URL de la API" });
-  rows.append(el("div", { class: "row", style: "flex-wrap:wrap" },
-    el("div", { class: "lab", style: "flex:1 0 100%" }, "URL del servicio",
-      el("small", { text: APP.base ? "Ahora: " + APP.base : "No se encuentra el servicio." })),
-    inp,
-    el("button", { class: "act", type: "button", text: "Guardar", onclick: async () => {
-      const v = inp.value.trim();
-      v ? prefs.set("api", v) : prefs.del("api");
-      APP.base = null; toast("Buscando el servicio…"); await recargar();
-    } })));
-  caja.append(rows);
-  caja.append(el("div", { class: "hint" }, "Los dispositivos, las claves y los demás ajustes se cambian en la ",
-    el("a", { href: APP.base ? APP.base.replace(/api\/$/, "") : INTERFAZ_COMPLETA, text: "interfaz completa de TeleHome" }), " o en TeleHome Pro."));
-  caja.append(el("div", { class: "foot" },
+/* ---------- pie: versión y autoría (ya no hay pestaña de Ajustes) ---------- */
+function pie() {
+  return el("div", { class: "foot" },
     "TeleHomeFamily v" + VERSION + (APP.state ? " · servicio " + APP.state.version : ""), el("br"),
     "Rafael Puerto · Departamento de Ingeniería de Sistemas y Automática · Universidad Miguel Hernández de Elche", el("br"),
-    "Generado con IA · Revisado por el autor · Última modificación: " + MODIFICADO));
-  return caja;
+    "Generado con IA · Revisado por el autor · Última modificación: " + MODIFICADO);
 }
 
 /* Clave de usuario: se escribe una vez y se recuerda; entra sola cuando caduca la sesión */
@@ -968,7 +926,7 @@ function pintarAviso() {
       el("button", { type: "button", text: "Escribir clave del servidor", onclick: pedirClaveServicio }));
     b.hidden = false; return;
   }
-  if (APP.error) { b.replaceChildren(APP.error + " Comprueba que el servicio está en marcha o pon su URL en Ajustes."); b.hidden = false; return; }
+  if (APP.error) { b.replaceChildren(APP.error + " Comprueba que el servicio está en marcha."); b.hidden = false; return; }
   if (APP.state && pideClave() && !puedeMandar()) {
     b.replaceChildren(APP.claveCambiada ? "La clave de usuario ha cambiado. Escribe la nueva." : "Falta la clave de usuario para manejar los dispositivos.",
       el("button", { type: "button", text: "Escribir clave de usuario", onclick: () => pedirUsuario() }));
@@ -988,12 +946,11 @@ function pedirSiFalta() {
 }
 
 /* =====================================================================
-   TeleHomeFamily — una columna con tres pestañas abajo
+   TeleHomeFamily — una columna con dos pestañas abajo
    ===================================================================== */
 const PESTANAS = [
   ["dispositivos", "Dispositivos", ICONOS.lista],
   ["horarios", "Horarios", ICONOS.reloj],
-  ["ajustes", "Ajustes", ICONOS.ajustes],
 ];
 let tab = "dispositivos";
 
@@ -1015,9 +972,7 @@ function pintar() {
   const nombre = PESTANAS.find((p) => p[0] === tab)[1];
   $("#secTitle").textContent = nombre; $("#secMini").textContent = nombre;
   const v = $("#view");
-  if (tab === "dispositivos") v.replaceChildren(panelDispositivos());
-  else if (tab === "horarios") v.replaceChildren(panelHorarios());
-  else v.replaceChildren(panelAjustes());
+  v.replaceChildren(tab === "dispositivos" ? panelDispositivos() : panelHorarios(), pie());
   pedirSiFalta();
 }
 async function recargar() { await loadState(); pintar(); if (typeof luzId !== "undefined" && luzId) pintarLuz(); }

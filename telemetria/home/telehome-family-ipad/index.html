@@ -1,0 +1,966 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TeleHomeFamily · iPad</title>
+<meta name="description" content="TeleHomeFamily para iPad: dispositivos y horarios de encendido y apagado a la vez en pantalla, sin gráficas ni consumos.">
+<!-- Pantalla de inicio de iOS: «Compartir → Añadir a pantalla de inicio» la abre como una app -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="TeleHomeFamily">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#f2f2f0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='fondo' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%233b8cf0'/%3E%3Cstop offset='1' stop-color='%231250a6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23fondo)'/%3E%3Cpath fill='%23fff' d='M32 10.5 8 31.5h6.5v20a2.5 2.5 0 0 0 2.5 2.5h30a2.5 2.5 0 0 0 2.5-2.5v-20H56z'/%3E%3Cpath fill='none' stroke='%231a5fc0' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round' d='M19.5 43h7l3.5-8.5 5 15 3.5-6.5h6'/%3E%3C/svg%3E">
+<style>
+/* ---- Colores: paleta de series validada (claro/oscuro) y superficies estilo iOS ---- */
+:root {
+  color-scheme: light dark;
+  --page:#f2f2f0; --surface:#ffffff; --ink:#0b0b0b; --ink2:#52514e; --muted:#898781;
+  --grid:#e6e5df; --axis:#c3c2b7; --border:rgba(11,11,11,.10); --accent:#2a78d6; --on-accent:#fff;
+  --good:#0ca30c; --critical:#d03b3b; --warn-bg:#fff4d6; --bar:rgba(249,249,247,.82); --segsel:#fff;
+  --series-1:#2a78d6; --series-2:#eb6834; --series-3:#1baf7a; --series-4:#eda100;
+  --series-5:#e87ba4; --series-6:#008300; --series-7:#6250d6;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page:#000; --surface:#1c1c1e; --ink:#f2f2f0; --ink2:#c3c2b7; --muted:#8e8e93;
+    --grid:#2c2c2e; --axis:#48484a; --border:rgba(255,255,255,.12); --accent:#3987e5; --warn-bg:#3a2f0b;
+    --bar:rgba(28,28,30,.82); --segsel:#636366;
+    --series-1:#3987e5; --series-2:#d95926; --series-3:#199e70; --series-4:#c98500;
+    --series-5:#d55181; --series-6:#0ca30c; --series-7:#9085e9;
+  }
+}
+* { box-sizing:border-box; }
+body { margin:0; background:var(--page); color:var(--ink); font:17px/1.35 var(--font);
+  -webkit-tap-highlight-color:transparent; -webkit-user-select:none; user-select:none; }
+button, input, select { font:inherit; color:inherit; }
+button { -webkit-appearance:none; appearance:none; }
+input { -webkit-user-select:text; user-select:text; }
+:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+[hidden] { display:none !important; }
+.icon-btn:active { background:var(--grid); }
+.icon-btn svg { width:22px; height:22px; }
+.icon-btn.spin svg { animation:spin .8s linear infinite; }
+@keyframes spin { to { transform:rotate(360deg); } }
+@media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important; } }
+
+/* ---- Cabecera: piezas comunes ---- */
+.logo { border-radius:7px; flex:none; display:block; box-shadow:0 1px 3px rgba(0,0,0,.18); }
+.dot { display:inline-block; width:10px; height:10px; border-radius:50%; background:var(--muted); flex:none; box-shadow:0 0 0 3px color-mix(in srgb, var(--muted) 22%, transparent); }
+.dot[data-estado="good"] { background:var(--good); box-shadow:0 0 0 3px color-mix(in srgb, var(--good) 22%, transparent); }
+.dot[data-estado="warn"] { background:var(--series-4); box-shadow:0 0 0 3px color-mix(in srgb, var(--series-4) 25%, transparent); }
+.dot[data-estado="bad"] { background:var(--critical); box-shadow:0 0 0 3px color-mix(in srgb, var(--critical) 22%, transparent); }
+.icon-btn .lbl { display:none; }
+
+/* ---- Avisos ---- */
+.banner { background:var(--warn-bg); border:1px solid var(--border); border-radius:12px; padding:10px 14px; font-size:15px; }
+.banner button { margin-top:8px; border:none; background:var(--accent); color:var(--on-accent); border-radius:9px; min-height:36px; padding:0 14px; font-weight:600; }
+
+/* ---- Tarjetas y listas ---- */
+.card { background:var(--surface); border-radius:14px; box-shadow:0 1px 2px rgba(0,0,0,.05); overflow:hidden; }
+.grp { margin-bottom:18px; }
+.grp-h { display:flex; align-items:center; gap:8px; padding:0 4px 6px; color:var(--ink2); font-size:13px; font-weight:600; text-transform:uppercase; letter-spacing:.4px; }
+.grp-h svg { width:16px; height:16px; }
+.grp-h .n { margin-left:auto; text-transform:none; letter-spacing:0; font-weight:500; }
+.dev { display:flex; align-items:center; gap:12px; padding:12px 14px; border-top:.5px solid var(--border); position:relative; }
+.dev:first-child { border-top:none; }
+.dev::before { content:""; position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--c); }
+.dev .id { flex:1; min-width:0; }
+.dev .nm { font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.dev .sub { color:var(--ink2); font-size:13px; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.dev .sub .on { color:var(--good); font-weight:600; }
+.dev .sub .off { color:var(--critical); font-weight:600; }
+.dev .val { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.dev .val b { font-size:24px; font-weight:600; letter-spacing:-.4px; }
+.dev .val span { color:var(--ink2); font-size:13px; margin-left:2px; }
+.dev.sel { background:color-mix(in srgb, var(--accent) 9%, transparent); }
+.gauge { height:4px; border-radius:2px; background:var(--grid); overflow:hidden; margin-top:6px; }
+.gauge i { display:block; height:100%; background:var(--c); }
+
+/* ---- Controles ---- */
+.sw { width:51px; height:31px; flex:none; border-radius:16px; border:none; background:var(--grid); position:relative; transition:background .18s; }
+.sw::after { content:""; position:absolute; top:2px; left:2px; width:27px; height:27px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.3); transition:transform .18s; }
+.sw[aria-checked="true"] { background:var(--good); }
+.sw[aria-checked="true"]::after { transform:translateX(20px); }
+.sw:disabled { opacity:.4; }
+.sw.busy { opacity:.6; }
+.pos { display:flex; gap:6px; flex:none; }
+.pos button { width:44px; height:38px; border-radius:9px; border:1px solid var(--border); background:var(--page); display:grid; place-items:center; }
+.pos button:disabled { opacity:.4; }
+.pos svg { width:20px; height:20px; }
+.lvl { display:flex; align-items:center; gap:10px; flex:none; }
+.lvl input[type=range] { width:112px; accent-color:var(--c); }
+.lvl input[type=range]:disabled { opacity:.4; }
+.ro { color:var(--muted); font-size:13px; flex:none; }
+
+/* ---- Segmentos ---- */
+.seg { display:flex; background:var(--grid); border-radius:9px; padding:2px; gap:2px; overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none; }
+.seg::-webkit-scrollbar { display:none; }
+.seg button { flex:1 0 auto; min-height:32px; padding:0 12px; border:none; background:transparent; border-radius:7px; font-size:14px; font-weight:600; color:var(--ink2); white-space:nowrap; }
+.seg button[aria-pressed="true"] { background:var(--segsel); color:var(--ink); box-shadow:0 1px 2px rgba(0,0,0,.12); }
+
+/* ---- Formularios y filas ---- */
+.rows { background:var(--surface); border-radius:14px; overflow:hidden; }
+.row { display:flex; align-items:center; gap:12px; padding:12px 14px; border-top:.5px solid var(--border); min-height:48px; }
+.row:first-child { border-top:none; }
+.row .lab { flex:1; min-width:0; }
+.row .lab small { display:block; color:var(--ink2); font-size:13px; margin-top:2px; white-space:normal; }
+.row input[type=text], .row input[type=password] { flex:1; min-width:0; border:1px solid var(--border); background:var(--page); border-radius:9px; padding:8px 10px; font-size:15px; }
+.row .act { border:none; background:transparent; color:var(--accent); font-weight:600; padding:0; min-height:44px; }
+.row .act.danger { color:var(--critical); }
+.msg { font-size:14px; padding:2px 4px 0; min-height:1.2em; }
+.msg.bad { color:var(--critical); }
+.msg.ok { color:var(--ink2); }
+.hint { color:var(--ink2); font-size:13px; padding:8px 4px 0; }
+.ro-badge { font-size:12px; font-weight:700; color:var(--ink2); background:var(--grid); border-radius:999px; padding:2px 9px; vertical-align:middle; }
+
+/* ---- Avisos flotantes y hoja modal ---- */
+.toast { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(env(safe-area-inset-bottom) + 72px);
+  background:rgba(0,0,0,.86); color:#fff; padding:10px 16px; border-radius:999px; font-size:14px; z-index:60; max-width:90vw; text-align:center; }
+.sheet-bg { position:fixed; inset:0; background:rgba(0,0,0,.4); z-index:70; }
+.sheet { position:fixed; left:50%; transform:translateX(-50%); bottom:0; width:min(520px,100%); z-index:71;
+  background:var(--surface); border-radius:18px 18px 0 0; padding:18px 18px calc(18px + env(safe-area-inset-bottom));
+  box-shadow:0 -8px 30px rgba(0,0,0,.28); }
+.sheet h2 { margin:0 0 6px; font-size:19px; }
+.sheet p { margin:0 0 14px; color:var(--ink2); font-size:15px; }
+.sheet input { width:100%; border:1px solid var(--border); background:var(--page); border-radius:10px; padding:11px 12px; font-size:16px; margin-bottom:10px; }
+.sheet .btns { display:flex; gap:10px; }
+.sheet .btns button { flex:1; min-height:46px; border-radius:12px; border:none; font-weight:600; background:var(--grid); color:var(--ink); }
+.sheet .btns button.pri { background:var(--accent); color:var(--on-accent); }
+.sheet .btns button.danger { background:var(--critical); color:#fff; }
+.foot { color:var(--muted); font-size:12px; text-align:center; padding:16px 10px 4px; line-height:1.5; }
+.foot a { color:var(--muted); }
+
+/* ---------- luces: botón de color en la fila y hoja de control ---------- */
+.lt-btn { width:34px; height:34px; flex:none; border-radius:50%; border:2px solid var(--lc,#ffb15e); background:transparent; color:var(--lc,#ffb15e); display:grid; place-items:center; padding:0; }
+.lt-btn svg { width:18px; height:18px; }
+.lt-btn:disabled { opacity:.4; }
+.lz-head { display:flex; align-items:center; gap:12px; margin-bottom:14px; }
+.lz-sw { width:42px; height:42px; flex:none; border-radius:50%; background:var(--lc,#ffb15e); box-shadow:0 0 18px var(--lc,#ffb15e); }
+.lz-t { flex:1; min-width:0; }
+.lz-t h2 { margin:0; font-size:18px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.lz-sub { color:var(--ink2); font-size:14px; }
+.lz-row { margin-bottom:14px; }
+.lz-l { display:flex; justify-content:space-between; font-size:14px; color:var(--ink2); margin-bottom:6px; }
+.lz-l b { color:var(--ink); font-weight:600; }
+.lz-row input[type=range] { display:block; width:100%; height:28px; margin:0 0 8px; padding:0; border:none; border-radius:14px; accent-color:var(--accent); }
+.lz-row input[type=range]:disabled { opacity:.4; }
+.lz-pre { display:flex; flex-wrap:wrap; gap:8px; margin-top:4px; }
+.lz-pre .chip { flex:1; min-height:40px; border-radius:10px; border:1px solid var(--border); background:var(--grid); color:var(--ink); font-weight:600; }
+.lz-pre .dot { width:36px; height:36px; border-radius:50%; border:2px solid var(--page); box-shadow:0 0 0 1px var(--border); padding:0; }
+.lz-pre button:disabled { opacity:.4; }
+.lz-seg { display:flex; gap:4px; background:var(--grid); border-radius:12px; padding:3px; margin-bottom:14px; }
+.lz-seg button { flex:1; min-height:38px; border:none; border-radius:10px; background:transparent; color:var(--ink); font-weight:600; }
+.lz-seg button[aria-pressed="true"] { background:var(--page); box-shadow:0 1px 3px rgba(0,0,0,.2); }
+.lz-seg button:disabled { opacity:.5; }
+.sheet .lz-row input[type=range] { margin-bottom:8px; }
+.lz-row input[type=range] { -webkit-appearance:none; appearance:none; background:var(--grid); height:22px; }
+.lz-row input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; appearance:none; width:30px; height:30px; border-radius:50%; background:#fff; border:1px solid rgba(0,0,0,.25); box-shadow:0 1px 4px rgba(0,0,0,.3); }
+.lz-row input[type=range]::-moz-range-thumb { width:28px; height:28px; border-radius:50%; background:#fff; border:1px solid rgba(0,0,0,.25); box-shadow:0 1px 4px rgba(0,0,0,.3); }
+.lz-pre { margin-bottom:6px; }
+.sheet .lz-pre + .btns, .sheet .lz-row + .btns, .sheet .lz-seg + .btns { margin-top:14px; }
+.sheet .btns { margin-top:14px; }
+
+html { -webkit-text-size-adjust:100%; overflow-x:hidden; }
+/* ---- Barra superior ---- */
+.bar { position:sticky; top:0; z-index:10; display:flex; align-items:center; gap:10px;
+  padding:calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 18px) 8px calc(env(safe-area-inset-left) + 18px);
+  background:var(--bar); -webkit-backdrop-filter:saturate(180%) blur(20px); backdrop-filter:saturate(180%) blur(20px); border-bottom:.5px solid var(--border); }
+.bar h1 { margin:0; font-size:22px; font-weight:700; letter-spacing:-.3px; }
+.bar .grow { flex:1; }
+.pill { display:inline-flex; align-items:center; gap:8px; margin-left:6px; padding:5px 12px 5px 10px; border-radius:999px;
+  background:color-mix(in srgb, var(--ink) 6%, transparent); min-width:0; }
+.pill .sub { color:var(--ink2); font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.icon-btn { min-width:44px; height:44px; padding:0 12px; border:none; background:transparent; color:var(--accent);
+  border-radius:11px; display:inline-flex; align-items:center; justify-content:center; gap:7px; }
+.icon-btn .lbl { display:inline; font-size:15px; font-weight:600; }
+@media (max-width:640px) { .icon-btn .lbl { display:none; } }
+.icon-btn[aria-pressed="true"] { background:color-mix(in srgb, var(--good) 18%, transparent); color:var(--good); }
+.banner { margin:12px calc(env(safe-area-inset-right) + 18px) 0 calc(env(safe-area-inset-left) + 18px); }
+/* ---- Vista dividida ---- */
+.split { display:grid; grid-template-columns:minmax(340px, 1.1fr) minmax(320px, 1fr); gap:24px; align-items:start;
+  padding:16px calc(env(safe-area-inset-right) + 18px) calc(env(safe-area-inset-bottom) + 28px) calc(env(safe-area-inset-left) + 18px); }
+.split > aside { position:static; }
+@media (max-width:860px) { .split { grid-template-columns:1fr; } .split > aside { position:static; } }
+.dev { padding:13px 15px; }
+
+/* ---- Controles compactos: dejan sitio al nombre del dispositivo ---- */
+.lvl input[type=range] { width:96px; }
+.pos button { width:38px; }
+.dev .nm { font-size:16px; }
+.sec { margin:4px 2px 12px; font-size:22px; font-weight:700; letter-spacing:-.3px; }
+.pri-btn.wide { max-width:420px; }
+.dev { min-height:64px; }
+
+
+/* ---- TeleHomeFamily: horarios y botones ---- */
+.pri-btn { border:none; background:var(--accent); color:var(--on-accent); border-radius:12px; min-height:46px; padding:0 18px; font-weight:600; font-size:16px; }
+.pri-btn.wide { width:100%; }
+.pri-btn:active { opacity:.85; }
+.hor-lab { min-height:44px; display:flex; flex-direction:column; justify-content:center; cursor:pointer; }
+.hor-lab small { white-space:normal; }
+.sheet { max-height:92vh; overflow-y:auto; -webkit-overflow-scrolling:touch; }
+.fld { margin-bottom:12px; }
+.fld > label { display:block; font-size:13px; font-weight:600; color:var(--ink2); margin-bottom:5px; }
+.fld .lz-seg { margin-bottom:0; }
+.sheet select, .sheet input[type=time] { width:100%; min-height:44px; border:1px solid var(--border); background:var(--page); border-radius:10px; padding:10px 12px; font-size:16px; margin-bottom:0; -webkit-appearance:none; appearance:none; }
+.sheet select { background-image:linear-gradient(45deg,transparent 50%,var(--ink2) 50%),linear-gradient(135deg,var(--ink2) 50%,transparent 50%); background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%; background-size:5px 5px; background-repeat:no-repeat; padding-right:34px; }
+.days { display:flex; gap:6px; margin-bottom:8px; }
+.days button { flex:1; min-height:44px; border-radius:10px; border:1px solid var(--border); background:var(--grid); font-weight:600; color:var(--ink); }
+.days button[aria-pressed="true"] { background:var(--accent); color:var(--on-accent); border-color:transparent; }
+.days button:disabled, .sheet select:disabled, .sheet input[type=time]:disabled { opacity:.5; }
+.fld .lz-pre { margin-bottom:0; }
+.sheet .borrar { display:block; width:100%; margin-top:8px; min-height:44px; border:none; background:transparent; color:var(--critical); font-weight:600; }
+.sheet .borrar:disabled { opacity:.5; }
+
+</style>
+</head>
+<body data-app-title="TeleHomeFamily · iPad" data-app-description="TeleHomeFamily para iPad: dispositivos y horarios de encendido y apagado a la vez en pantalla, sin gráficas ni consumos." data-categories="telemetria,automatizacion,docencia" data-tags="domotica,hogar,iot,tuya,enchufes inteligentes,sensores,luces,persianas,familia,horarios,ipad,tactil,pantalla de inicio">
+<header class="bar">
+  <img class="logo" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='fondo' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%233b8cf0'/%3E%3Cstop offset='1' stop-color='%231250a6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23fondo)'/%3E%3Cpath fill='%23fff' d='M32 10.5 8 31.5h6.5v20a2.5 2.5 0 0 0 2.5 2.5h30a2.5 2.5 0 0 0 2.5-2.5v-20H56z'/%3E%3Cpath fill='none' stroke='%231a5fc0' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round' d='M19.5 43h7l3.5-8.5 5 15 3.5-6.5h6'/%3E%3C/svg%3E" alt="" width="30" height="30">
+  <h1>TeleHomeFamily</h1>
+  <span class="estado pill" id="estado" role="status"><i class="dot" id="dot" data-estado="idle"></i><span class="sub" id="sub" aria-live="polite">Conectando…</span></span>
+  <span class="grow"></span>
+  <button class="icon-btn" id="btnRefresh" type="button" aria-label="Actualizar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></svg></button>
+</header>
+<div class="banner" id="banner" hidden></div>
+<div class="split">
+  <aside id="aside" aria-label="Dispositivos"></aside>
+  <main id="main"></main>
+</div>
+<div class="toast" id="toast" hidden role="status"></div>
+<div class="sheet-bg" id="sheetBg" hidden></div>
+<div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-label="Diálogo"></div>
+
+<script>
+/* =====================================================================
+   TeleHomeFamily: versión familiar de TeleHome para el móvil. Solo enciende, apaga y programa
+   horarios de encendido y apagado: sin gráficas, sin resumen y sin consumos. Sin librerías externas.
+   ===================================================================== */
+"use strict";
+const VERSION = "1.0.0", MODIFICADO = "2026-12-18 22:41";
+
+/* ---------- utilidades ---------- */
+/* ---------- utilidades ---------- */
+const NS = "http://www.w3.org/2000/svg";
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const el = (tag, attrs = {}, ...kids) => {
+  const e = document.createElement(tag);
+  for (const k in attrs) {
+    const v = attrs[k];
+    if (v == null || v === false) continue;
+    if (k === "text") e.textContent = v;
+    else if (k === "class") e.className = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of kids) if (c != null) e.append(c);
+  return e;
+};
+const sv = (tag, attrs = {}, text) => {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text != null) e.textContent = text;
+  return e;
+};
+const fmt = (v, d = 1) =>
+  v == null || Number.isNaN(+v) ? "—" : Number(v).toLocaleString("es-ES", { minimumFractionDigits: d, maximumFractionDigits: d });
+const pad2 = (n) => String(n).padStart(2, "0");
+/* Preferencias de este dispositivo (localStorage puede no estar disponible) */
+const prefs = {
+  get(k, def) { try { const v = localStorage.getItem("telehome." + k); return v === null ? def : JSON.parse(v); } catch (e) { return def; } },
+  set(k, v) { try { localStorage.setItem("telehome." + k, JSON.stringify(v)); } catch (e) { /* sin almacenamiento */ } },
+  del(k) { try { localStorage.removeItem("telehome." + k); } catch (e) { /* sin almacenamiento */ } },
+};
+/* Sesión de usuario o de administrador: el token se guarda en el dispositivo (en el iPhone la app se cierra
+   y se abre sin parar, y con sessionStorage habría que escribir la contraseña cada vez). Caduca en el
+   servicio: 7 días la de usuario y 12 h la de administrador. */
+const SESION = {
+  get() { const t = prefs.get("sesion", ""); return typeof t === "string" ? t : ""; },
+  set(t) { if (t) prefs.set("sesion", t); else prefs.del("sesion"); },
+};
+/* Contraseña de usuario o de administrador, guardada para entrar sola cuando la sesión caduca. Se borra al salir. */
+const ACCESO = {
+  get() { const t = prefs.get("acceso", ""); return typeof t === "string" ? t : ""; },
+  set(pw) { if (pw) prefs.set("acceso", pw); else prefs.del("acceso"); },
+  clear() { prefs.del("acceso"); },
+};
+/* Pide a iOS que no borre lo guardado (contraseñas y sesión) cuando falte espacio; si no puede, no pasa nada */
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* ignorar */ }
+
+/* Contraseña del servicio (HTTP Basic). Va en nuestras peticiones, así el navegador no abre su diálogo.
+   Se guarda en este dispositivo para no pedirla cada vez. */
+const AUTH = {
+  hdr: "",
+  load() { const pw = prefs.get("clave", ""); this.hdr = pw ? "Basic " + btoa(unescape(encodeURIComponent(":" + pw))) : ""; },
+  set(pw) { if (!pw) return this.clear(); prefs.set("clave", pw); this.load(); },
+  clear() { prefs.del("clave"); this.hdr = ""; },
+  headers(h) { if (this.hdr) h["Authorization"] = this.hdr; return h; },
+};
+AUTH.load();
+
+/* ---------- catálogo: solo lo necesario para mostrar y manejar (sin magnitudes de consumo) ---------- */
+const TYPES = {
+  enchufe: { label: "Enchufe", plural: "Enchufes", control: "switch",
+    icon: "M9 2v6M15 2v6M6 8h12v2.5a6 6 0 0 1-12 0zM12 16.5V22" },
+  "sensor-th": { label: "Sensor T/H", plural: "Temperatura y humedad", control: "none",
+    icon: "M14 14.8V5a2 2 0 1 0-4 0v9.8a4 4 0 1 0 4 0zM12 9v5" },
+  luz: { label: "Luz", plural: "Luces", control: "level", light: true,
+    icon: "M9.5 18.5h5M10.5 22h3M12 2a7 7 0 0 0-4 12.8v3.7h8v-3.7A7 7 0 0 0 12 2z" },
+  persiana: { label: "Persiana", plural: "Persianas", control: "position",
+    icon: "M3 4h18M5 4v16h14V4M5 9h14M5 13.5h14M5 18h14" },
+};
+const TIPO_DESCONOCIDO = { label: "Dispositivo", plural: "Otros dispositivos", control: "none", icon: "M4 6h16v12H4zM8 10h8" };
+const T = (d) => TYPES[d && d.type] || TIPO_DESCONOCIDO;
+const programable = (d) => T(d).control === "switch" || T(d).control === "level";   // enciende y apaga
+
+
+/* ---------- luces: colores y blancos (escala del servicio: brillo y blanco 0-100, color h 0-360 / s,v 0-100) ---------- */
+/* ---------- luces: colores y blancos (la escala es la del servicio: brillo y blanco 0-100, color h 0-360 / s,v 0-100) ---------- */
+const COLOR = {
+  hsvToHex(h, s, v) {
+    s = Math.max(0, Math.min(100, s)) / 100; v = Math.max(0, Math.min(100, v)) / 100; h = ((h % 360) + 360) % 360;
+    const f = (n) => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); };
+    return "#" + [f(5), f(3), f(1)].map((x) => Math.round(x * 255).toString(16).padStart(2, "0")).join("");
+  },
+  hexToHsv(hex) {
+    const m = /^#?([0-9a-f]{6})$/i.exec(String(hex).trim()); if (!m) return null;
+    const n = parseInt(m[1], 16), r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+    let h = 0; if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return { h: Math.round(((h * 60) + 360) % 360), s: Math.round(mx ? d / mx * 100 : 0), v: Math.round(mx * 100) };
+  },
+  /* con qué color se ve la luz: el suyo en modo color, o un blanco entre cálido (0) y frío (100) */
+  swatch(s) {
+    if (s && s.mode === "colour" && s.hex) return s.hex;
+    const t = Math.max(0, Math.min(100, s && s.temp != null ? s.temp : 30)) / 100, a = [255, 177, 94], b = [201, 223, 255];
+    return "#" + a.map((x, i) => Math.round(x + (b[i] - x) * t).toString(16).padStart(2, "0")).join("");
+  },
+};
+const tempTxt = (t) => (t < 34 ? "cálido" : t > 66 ? "frío" : "neutro") + " (" + Math.round(t) + " %)";
+const LUZ_COLORES = [["#ff0000", "Rojo"], ["#ff7a00", "Naranja"], ["#ffd400", "Amarillo"], ["#22cc44", "Verde"],
+  ["#00d5d5", "Cian"], ["#1f6fff", "Azul"], ["#8a3dff", "Violeta"], ["#ff3da0", "Rosa"]];
+const LUZ_BLANCOS = [["Cálido", 10], ["Neutro", 50], ["Frío", 90]];
+/* qué sabe hacer esta luz; un servicio anterior no manda «caps» y entonces solo hay brillo */
+const capsLuz = (d) => Object.assign({ mode: false, level: true, temp: false, color: false }, d && d.caps || {});
+
+/* ---------- dónde buscar la API ---------- */
+const API_CANDIDATAS = ["/rafa/telehome/api/", "api/", "/rafa/telehome/enchufes/api/"];
+const INTERFAZ_COMPLETA = "/rafa/telehome/";
+
+/* ---------- estado ---------- */
+const APP = {
+  base: null,              // URL base de la API detectada
+  state: null,             // respuesta de api/state
+  updated: 0,              // instante (ms) de la última lectura correcta
+  needAuth: false,         // el servicio pide su contraseña (HTTP Basic)
+  /* nivel: "none" solo lectura · "user" maneja los dispositivos · "admin" además configura (esta app nunca configura) */
+  admin: { nivel: "admin", adminRequired: false, userRequired: false, token: SESION.get() },
+  error: "",
+  busy: new Set(),
+};
+
+/* ---------- cliente de la API ---------- */
+async function api(path, opt = {}) {
+  const h = AUTH.headers({ "X-TeleHome": "1" });
+  if (APP.admin.token) h["X-TeleHome-Admin"] = APP.admin.token;
+  const init = { method: opt.method || "GET", headers: h, cache: "no-store" };
+  if (opt.body !== undefined) { init.body = JSON.stringify(opt.body); h["Content-Type"] = "application/json"; }
+  const r = await fetch(APP.base + path, init);
+  let data = null;
+  try { data = await r.json(); } catch (e) { /* respuesta no JSON */ }
+  if (r.status === 403 && data && data.admin_required) {        // la sesión caducó o el nivel no basta
+    if (data.nivel_necesario !== "admin" || APP.admin.nivel !== "user") { APP.admin.nivel = "none"; APP.admin.token = ""; SESION.set(""); }
+  }
+  if (!r.ok) { const err = new Error((data && data.error) || ("Error " + r.status)); err.status = r.status; throw err; }
+  return data;
+}
+/* Pide al servicio que lea ya todos los dispositivos (si no, la nube solo se lee cada 300 s). Servicios anteriores a la 0.9.4: se ignora. */
+async function forzarLectura() {
+  try { return await api("refresh", { method: "POST", body: {} }); }
+  catch (e) { if (e.status === 404 || e.status === 405) return null; throw e; }
+}
+/* ¿Hay un servicio TeleHome en «base»? "ok", "auth" (pide contraseña) o null */
+async function probe(base) {
+  try {
+    const r = await fetch(base + "health", { headers: AUTH.headers({ "X-TeleHome": "1" }), cache: "no-store" });
+    if (r.status === 401) return "auth";
+    if (!r.ok) return null;
+    const j = await r.json();
+    return j && (j.ok || j.api === "telehome" || /^TeleHome/.test(j.app || "")) ? "ok" : null;
+  } catch (e) { return null; }
+}
+async function detectApi() {
+  const manual = prefs.get("api", "");
+  for (const base of (manual ? [manual] : API_CANDIDATAS)) {
+    const p = await probe(base);
+    if (p) { APP.base = base; return p; }
+  }
+  APP.base = null;
+  return null;
+}
+
+/* ---------- datos ---------- */
+const devs = () => (APP.state ? APP.state.devices : []);
+const colorOf = (d) => "var(--series-" + (((d.slot ?? 0) % 7) + 1) + ")";
+const online = (d) => !!(d.reading && d.reading.online);
+const vals = (d) => (d.reading && d.reading.values) || {};
+const stOf = (d) => (d.reading && d.reading.state) || {};
+/* Tipos presentes, en el orden del catálogo */
+const typesPresent = () => Object.keys(TYPES).concat(["?"]).filter((k) => devs().some((d) => (TYPES[d.type] ? d.type : "?") === k));
+const devsOfType = (k) => devs().filter((d) => (TYPES[d.type] ? d.type : "?") === k);
+const pideClave = () => APP.admin.adminRequired || APP.admin.userRequired;
+const puedeMandar = () => APP.admin.nivel === "user" || APP.admin.nivel === "admin";
+
+async function loadState() {
+  if (!APP.base) { const p = await detectApi(); if (!p) { APP.error = "No encuentro el servicio TeleHome."; APP.state = null; return false; } }
+  try {
+    APP.state = await api("state");
+    const ses = APP.state.sesion, a = APP.state.admin || null;
+    if (ses) { APP.admin.nivel = ses.nivel; APP.admin.adminRequired = !!ses.admin_required; APP.admin.userRequired = !!ses.user_required; }
+    else {   // servicios anteriores a 0.8.0: solo había administrador
+      APP.admin.adminRequired = !!(a && a.required); APP.admin.userRequired = false;
+      APP.admin.nivel = a ? (a.active ? "admin" : "none") : "admin";
+    }
+    if (!pideClave() && APP.admin.token) { APP.admin.token = ""; SESION.set(""); }
+    APP.error = ""; APP.needAuth = false; APP.updated = Date.now();
+    /* La clave de usuario se escribe una sola vez: si la sesión caduca (7 días) o se reinicia el servicio, la app
+       entra sola con la clave guardada. Solo si el servicio la rechaza (porque se cambió en TeleHome Pro) se vuelve a pedir. */
+    if (pideClave() && APP.admin.nivel === "none" && ACCESO.get() && !APP.reentrando) {
+      APP.reentrando = true;
+      try { await entrarUsuario(ACCESO.get()); return await loadState(); }
+      catch (e) { if (e.status === 403) { ACCESO.clear(); APP.claveCambiada = true; } }   // ya no vale: se pedirá de nuevo
+      finally { APP.reentrando = false; }
+    }
+    return true;
+  } catch (e) {
+    if (e.status === 401) {
+      APP.needAuth = true;
+      APP.error = AUTH.hdr ? "La clave del servidor no es correcta." : "El servidor pide su clave.";
+      /* La clave guardada no se borra aquí: un 401 suelto (proxy, reinicio del servicio) no debe hacer que
+         haya que escribirla otra vez. Si de verdad es otra, al escribirla en la hoja sustituye a la guardada. */
+    }
+    else APP.error = e.message === "Failed to fetch" || e.name === "TypeError" ? "Sin conexión con el servicio." : e.message;
+    if (e.status !== 401) APP.base = null;
+    return false;
+  }
+}
+/* Órdenes genéricas de TeleHome. Devuelve "" si fue bien, o el mensaje de error. */
+async function enviar(dev, action, value) {
+  APP.busy.add(dev.id);
+  try { await api("devices/" + dev.id + "/command", { method: "POST", body: { action, value } }); return ""; }
+  catch (e) { return e.message; }
+  finally { APP.busy.delete(dev.id); }
+}
+/* Entra con la clave de usuario. Esta app es de la familia: si el servicio tiene clave de usuario, la de administrador
+   no se acepta (así no queda guardada en el móvil de casa). */
+async function entrarUsuario(password) {
+  let r;
+  try { r = await api("login", { method: "POST", body: { password } }); }
+  catch (e) {
+    if (!/404/.test(e.message)) throw e;
+    r = await api("admin/login", { method: "POST", body: { password } });   // servicios anteriores a 0.8.0
+    r.nivel = "admin";
+  }
+  if (r.token && r.nivel === "admin" && APP.admin.userRequired) {
+    APP.admin.token = r.token; await salirSesion();
+    const err = new Error("Esa es la clave de administrador. Escribe la clave de usuario."); err.status = 0; throw err;
+  }
+  APP.admin.token = r.token || ""; APP.admin.nivel = r.nivel || "admin";
+  SESION.set(APP.admin.token);
+  if (r.token) ACCESO.set(password);
+  APP.claveCambiada = false;
+  return APP.admin.nivel;
+}
+async function salirSesion() {
+  try { await api("logout", { method: "POST", body: {} }); } catch (e) { /* el token se tira igualmente */ }
+  APP.admin.token = ""; APP.admin.nivel = "none"; SESION.set(""); ACCESO.clear();
+}
+
+/* ---------- programaciones (horarios) ---------- */
+/* Desde el servicio 0.15.0 el usuario ve y gestiona las programaciones de encender y apagar (las demás son del administrador). */
+const horariosOk = () => !!(APP.state && (APP.state.features || []).includes("horarios-usuario"));
+const progs = () => ((APP.state && APP.state.schedules) || []).filter((x) => x.action === "switch");
+const DIAS_P = [["L", 1], ["M", 2], ["X", 3], ["J", 4], ["V", 5], ["S", 6], ["D", 7]];
+function momentoProg(w) {
+  if (w.kind === "clock") return "a las " + w.time;
+  const cual = w.kind === "sunrise" ? "amanecer" : "anochecer", off = w.offset || 0;
+  return off ? Math.abs(off) + " min " + (off < 0 ? "antes" : "después") + " del " + cual : "al " + cual;
+}
+function diasProg(d) {
+  if (!d.length) return "una sola vez";
+  if (d.length === 7) return "todos los días";
+  if (String(d) === "1,2,3,4,5") return "de lunes a viernes";
+  if (String(d) === "6,7") return "fines de semana";
+  return DIAS_P.filter(([, n]) => d.includes(n)).map(([l]) => l).join(" ");
+}
+const nombreProg = (id) => { const d = devs().find((x) => x.id === id); return d ? d.name : id; };
+
+/* ---------- textos de una lectura ---------- */
+/* Lo que se ve a la derecha de un sensor (su temperatura); los demás dispositivos no enseñan cifras de consumo */
+function valorSensor(d) {
+  const v = vals(d).t;
+  return v == null ? null : fmt(v, 1);
+}
+function metaTexto(d) {
+  const h = vals(d).h;
+  return T(d).control === "none" && h != null ? [fmt(h, 0) + " % de humedad"] : [];
+}
+/* Texto de estado: «Encendido», «Abierta 60 %», «Sin conexión»… */
+function estadoTexto(d) {
+  if (!d.reading) return "Conectando…";
+  if (!online(d)) return "Sin conexión";
+  const t = T(d), s = stOf(d);
+  if (t.control === "position") { const p = s.pos != null ? s.pos : vals(d).pos; return p >= 100 ? "Abierta" : p <= 0 ? "Cerrada" : "Abierta " + fmt(p, 0) + " %"; }
+  if (t.control === "level") {
+    if (!s.on) return "Apagada";
+    const k = capsLuz(d), br = fmt(s.br != null ? s.br : vals(d).br, 0) + " %";
+    if (k.color && s.mode === "colour" && s.hex) return "Encendida " + br + " · color";
+    return "Encendida " + br + (k.temp && s.temp != null ? " · " + tempTxt(s.temp).replace(/ \(.*/, "") : "");
+  }
+  if (t.control === "switch") return s.on ? "Encendido" : "Apagado";
+  return "En línea";
+}
+
+
+/* ---------- iconos y avisos ---------- */
+const ICONOS = {
+  refrescar: "M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6",
+  lista: "M4 6h16M4 12h16M4 18h16",
+  reloj: "M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z",
+  subir: "M6 15l6-6 6 6", parar: "M7 7h10v10H7z", bajar: "M6 9l6 6 6-6",
+  paleta: "M12 3a9 9 0 1 0 0 18c1.4 0 2-.9 2-1.8 0-1.3-1-1.6-1-2.7 0-1 .8-1.5 1.8-1.5H17a4 4 0 0 0 4-4c0-4.4-4-8-9-8zM7.5 11h.01M10 7.5h.01M14.5 7.5h.01",
+};
+
+const icono = (d, cls) => {
+  const s = sv("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "2",
+    "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" });
+  if (cls) s.setAttribute("class", cls);
+  s.append(sv("path", { d })); return s;
+};
+let toastT = null;
+function toast(txt, malo) {
+  const t = $("#toast"); t.textContent = txt; t.className = "toast" + (malo ? " bad" : ""); t.hidden = false;
+  clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, malo ? 6000 : 2600);
+}
+/* ---------- hoja modal (confirmar, pedir contraseña) ---------- */
+let cerrarHoja = null;
+function hoja({ titulo, texto, campo, ok, okClase, onOk }) {
+  const bg = $("#sheetBg"), sh = $("#sheet");
+  const input = campo ? el("input", { type: "password", autocomplete: "current-password", "aria-label": campo, placeholder: campo }) : null;
+  const err = el("div", { class: "msg bad" });
+  const cerrar = () => { bg.hidden = sh.hidden = true; sh.replaceChildren(); cerrarHoja = null; };
+  cerrarHoja = cerrar;
+  const aceptar = async (e) => {
+    e.preventDefault();
+    const r = await onOk(input ? input.value : null);
+    if (r) { err.textContent = r; if (input) input.focus(); } else cerrar();
+  };
+  const form = el("form", { onsubmit: aceptar },
+    el("h2", { text: titulo }), texto ? el("p", { text: texto }) : null, input, err,
+    el("div", { class: "btns" },
+      el("button", { type: "button", text: "Cancelar", onclick: cerrar }),
+      el("button", { type: "submit", class: "pri" + (okClase ? " " + okClase : ""), text: ok })));
+  sh.replaceChildren(form); bg.hidden = sh.hidden = false;
+  bg.onclick = cerrar;
+  if (input) setTimeout(() => input.focus(), 50);
+}
+
+/* ---------- controles de un dispositivo ---------- */
+/* ---------- controles de un dispositivo ---------- */
+function control(d) {
+  const t = T(d), s = stOf(d), listo = online(d) && !APP.busy.has(d.id) && puedeMandar();
+  const parar = (e) => e.stopPropagation();
+  if (t.control === "switch" || t.control === "level") {
+    const caja = el("span", { class: "lvl" });
+    if (t.control === "level") {
+      const pc = s.br != null ? s.br : vals(d).br;
+      const sl = el("input", { type: "range", min: "0", max: "100", step: "5", value: String(Math.round(pc || 0)),
+        "aria-label": "Brillo de " + d.name, onclick: parar });
+      sl.disabled = !listo;
+      sl.addEventListener("change", (e) => { parar(e); mandar(d, "level", +e.target.value); });
+      caja.append(sl);
+    }
+    const k = capsLuz(d);
+    if (t.light && (k.temp || k.color)) {
+      const lc = el("button", { class: "lt-btn", type: "button", "aria-label": "Color y blanco de " + d.name, title: "Color y blanco",
+        style: "--lc:" + COLOR.swatch(s), onclick: (e) => { parar(e); abrirLuz(d.id); } }, icono(ICONOS.paleta));
+      lc.disabled = !listo; caja.append(lc);
+    }
+    const sw = el("button", { class: "sw" + (APP.busy.has(d.id) ? " busy" : ""), type: "button", role: "switch",
+      "aria-checked": String(!!s.on), "aria-label": "Encender o apagar " + d.name });
+    sw.disabled = !listo;
+    sw.addEventListener("click", (e) => { parar(e); pedirEncendido(d, !s.on); });
+    caja.append(sw);
+    return caja;
+  }
+  if (t.control === "position") {
+    const bt = (lab, path, action, value) => {
+      const b = el("button", { type: "button", "aria-label": lab + " " + d.name, title: lab, onclick: (e) => { parar(e); mandar(d, action, value); } }, icono(path));
+      b.disabled = !listo; return b;
+    };
+    return el("span", { class: "pos", role: "group", "aria-label": "Persiana " + d.name },
+      bt("Subir", ICONOS.subir, "position", 100), bt("Parar", ICONOS.parar, "stop", null), bt("Bajar", ICONOS.bajar, "position", 0));
+  }
+  return null;        // sin control: la fila no necesita decir nada
+}
+async function mandar(d, action, value) {
+  if (!puedeMandar()) return pedirUsuario("Escribe la clave de usuario para manejar los dispositivos.");
+  pintar();
+  const err = await enviar(d, action, value);
+  if (err) toast(err, true);
+  else {
+    const q = action === "switch" ? (value ? "encendido" : "apagado") : action === "level" ? "al " + value + " %"
+      : action === "temp" ? "en blanco " + tempTxt(value) : action === "color" ? "en color" : action === "mode" ? (value === "colour" ? "en modo color" : "en modo blanco")
+      : action === "stop" ? "parada" : value >= 100 ? "subiendo" : "bajando";
+    toast("«" + d.name + "» " + q + ".");
+  }
+  await recargar();
+}
+/* ---------- hoja de una luz: brillo, blanco cálido/frío, color y modo ---------- */
+let luzId = null, luzArr = false, luzOcupada = false;
+const luzActual = () => devs().find((d) => d.id === luzId);
+function abrirLuz(id) {
+  luzId = id; luzArr = false;
+  const bg = $("#sheetBg"), sh = $("#sheet");
+  if (cerrarHoja) cerrarHoja();
+  cerrarHoja = () => { bg.hidden = sh.hidden = true; sh.replaceChildren(); cerrarHoja = null; luzId = null; };
+  bg.onclick = () => cerrarHoja && cerrarHoja();
+  bg.hidden = sh.hidden = false;
+  pintarLuz();
+}
+/* manda una orden desde la hoja sin cerrarla; el sondeo no mueve un deslizador que se está arrastrando */
+async function ordenLuz(action, value) {
+  const d = luzActual(); if (!d) return;
+  if (!puedeMandar()) { if (cerrarHoja) cerrarHoja(); return pedirUsuario("Escribe la clave de usuario para manejar los dispositivos."); }
+  luzOcupada = true; pintarLuz();
+  const err = await enviar(d, action, value);
+  luzOcupada = false;
+  if (err) toast(err, true);
+  await recargar(); pintarLuz();
+}
+function pintarLuz() {
+  const d = luzActual(), sh = $("#sheet");
+  if (!d) { if (cerrarHoja) cerrarHoja(); return; }
+  if (luzArr) return;                       // mientras se arrastra, el sondeo no cambia lo que hay bajo el dedo
+  const s = stOf(d), k = capsLuz(d), ok = online(d) && puedeMandar() && !luzOcupada;
+  const color = k.color && s.mode === "colour", c = s.color || { h: 0, s: 100, v: 100 };
+  const br = s.br != null ? s.br : (vals(d).br || 100);
+  const desl = (id, lab, min, max, val, fondo, alCambiar, alMover) => {
+    const r = el("input", { type: "range", id, min: String(min), max: String(max), step: "1", value: String(Math.round(val)), "aria-label": lab });
+    if (fondo) r.style.background = fondo;
+    r.disabled = !ok;
+    r.addEventListener("input", () => { luzArr = true; if (alMover) alMover(+r.value); });
+    r.addEventListener("change", () => { luzArr = false; alCambiar(+r.value); });
+    return r;
+  };
+  const fila = (txt, valId, valTxt, ...ctl) => el("div", { class: "lz-row" },
+    el("div", { class: "lz-l" }, el("span", { text: txt }), el("b", { id: valId, text: valTxt })), ...ctl);
+  const botones = (lista, activo, accion) => el("div", { class: "lz-pre" }, ...lista.map(([a, b]) => {
+    const bt = el("button", { type: "button", class: accion.cls, "aria-label": accion.lab(a, b), onclick: () => accion.go(a, b) },
+      accion.cls === "dot" ? null : b);
+    if (accion.cls === "dot") bt.style.background = a;
+    bt.disabled = !ok; return bt;
+  }));
+  const hex = COLOR.hsvToHex(c.h, c.s, c.v);
+  const cuerpo = [
+    el("div", { class: "lz-head" },
+      el("span", { class: "lz-sw", style: "--lc:" + COLOR.swatch(s) + ";opacity:" + (online(d) && s.on ? 1 : 0.35) }),
+      el("div", { class: "lz-t" }, el("h2", { text: d.name }),
+        el("div", { class: "lz-sub", text: !online(d) ? "Sin conexión" : !s.on ? "Apagada" : color ? "Color " + (s.hex || hex) + " · brillo " + Math.round(br) + " %"
+          : (k.temp && s.temp != null ? "Blanco " + tempTxt(s.temp) + " · " : "") + "brillo " + Math.round(br) + " %" })),
+      (() => { const sw = el("button", { class: "sw", type: "button", role: "switch", "aria-checked": String(!!s.on), "aria-label": "Encender o apagar " + d.name,
+        onclick: () => ordenLuz("switch", !s.on) }); sw.disabled = !ok; return sw; })()),
+  ];
+  if (k.level) cuerpo.push(fila("Brillo", "lzBrV", Math.round(br) + " %",
+    desl("lzBr", "Brillo", 1, 100, Math.max(1, br), null, (v) => ordenLuz("level", v), (v) => { $("#lzBrV").textContent = v + " %"; })));
+  if (k.mode && k.color) cuerpo.push(el("div", { class: "lz-seg", role: "group", "aria-label": "Modo" },
+    ...[["white", "Blanco"], ["colour", "Color"]].map(([m, t]) => { const b = el("button", { type: "button", "aria-pressed": String(m === (color ? "colour" : "white")), text: t,
+      onclick: () => ordenLuz("mode", m) }); b.disabled = !ok; return b; })));
+  if (k.temp && !color) {
+    cuerpo.push(fila("Blanco", "lzTempV", s.temp != null ? tempTxt(s.temp) : "—",
+      desl("lzTemp", "Blanco, de cálido a frío", 0, 100, s.temp != null ? s.temp : 30, "linear-gradient(90deg,#ffb15e,#c9dfff)",
+        (v) => ordenLuz("temp", v), (v) => { $("#lzTempV").textContent = tempTxt(v); })),
+      el("div", { class: "lz-pre" }, ...LUZ_BLANCOS.map(([nom, val]) => { const b = el("button", { type: "button", class: "chip", text: nom, "aria-label": "Blanco " + nom.toLowerCase(), onclick: () => ordenLuz("temp", val) }); b.disabled = !ok; return b; })));
+  }
+  if (k.color && color) {
+    cuerpo.push(fila("Color", "lzHexV", s.hex || hex,
+      desl("lzHue", "Tono", 0, 360, c.h, "linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)",
+        (v) => ordenLuz("color", COLOR.hsvToHex(v, +$("#lzSat").value, br)), (v) => { $("#lzHexV").textContent = COLOR.hsvToHex(v, +$("#lzSat").value, br); }),
+      desl("lzSat", "Intensidad del color", 0, 100, c.s, "linear-gradient(90deg,#fff," + COLOR.hsvToHex(c.h, 100, 100) + ")",
+        (v) => ordenLuz("color", COLOR.hsvToHex(+$("#lzHue").value, v, br)), (v) => { $("#lzHexV").textContent = COLOR.hsvToHex(+$("#lzHue").value, v, br); })),
+      botones(LUZ_COLORES, null, { cls: "dot", lab: (a, b) => b, go: (a) => { const c2 = COLOR.hexToHsv(a); ordenLuz("color", COLOR.hsvToHex(c2.h, c2.s, Math.max(1, br))); } }));
+  }
+  cuerpo.push(el("div", { class: "btns" }, el("button", { type: "button", class: "pri", text: "Hecho", onclick: () => cerrarHoja && cerrarHoja() })));
+  sh.replaceChildren(...cuerpo);
+}
+
+/* Apagar algo encendido se confirma: es fácil tocarlo sin querer */
+function pedirEncendido(d, quiero) {
+  if (quiero || !puedeMandar()) return mandar(d, "switch", quiero);
+  hoja({ titulo: "¿Apagar «" + d.name + "»?", texto: "Dejará de dar corriente a lo que tenga conectado.",
+    ok: "Apagar", okClase: "danger", onOk: async () => { await mandar(d, "switch", false); return ""; } });
+}
+
+/* ---------- panel: dispositivos ---------- */
+function filaDev(d) {
+  const t = T(d), met = metaTexto(d), sv_ = t.control === "none" ? valorSensor(d) : null;
+  const fila = el("article", { class: "dev", style: "--c:" + colorOf(d), "aria-label": d.name + ", " + estadoTexto(d) });
+  const est = estadoTexto(d);
+  const sub = el("div", { class: "sub" }, el("span", { class: online(d) ? (stOf(d).on ? "on" : "") : "off", text: est }));
+  if (met.length) sub.append(" · " + met.join(" · "));
+  fila.append(el("div", { class: "id" }, el("div", { class: "nm", text: d.name }), sub));
+  if (online(d) && sv_ != null) fila.append(el("div", { class: "val" }, el("b", { text: sv_ }), el("span", { text: "°C" })));
+  const ctl = control(d); if (ctl) fila.append(ctl);   // los sensores no llevan control
+  return fila;
+}
+function panelDispositivos() {
+  const caja = el("div");
+  if (!devs().length) {
+    caja.append(el("div", { class: "card", style: "padding:22px;text-align:center" },
+      el("p", { style: "margin:0 0 6px;font-weight:600", text: "Aún no hay dispositivos" }),
+      el("p", { style: "margin:0;color:var(--ink2);font-size:15px", text: "Se dan de alta en TeleHome Pro." })));
+    return caja;
+  }
+  for (const k of typesPresent()) {
+    const t = TYPES[k] || TIPO_DESCONOCIDO, list = devsOfType(k);
+    const g = el("section", { class: "grp" },
+      el("div", { class: "grp-h" }, icono(t.icon), t.plural, el("span", { class: "n", text: list.length })));
+    const card = el("div", { class: "card" });
+    for (const d of list) card.append(filaDev(d));
+    g.append(card); caja.append(g);
+  }
+  return caja;
+}
+
+/* ---------- panel: horarios de encendido y apagado ---------- */
+const esAdminNivel = () => APP.admin.nivel === "admin";
+function panelHorarios() {
+  const caja = el("div");
+  const aviso = (txt, boton) => el("div", { class: "card", style: "padding:22px;text-align:center" },
+    el("p", { style: "margin:0 0 " + (boton ? "12px" : "0") + ";color:var(--ink2);font-size:15px", text: txt }), boton || null);
+  if (!APP.state) { caja.append(aviso("Aún no hay conexión con el servicio.")); return caja; }
+  if (!puedeMandar()) {
+    caja.append(aviso("Escribe la clave de usuario para ver y crear horarios.",
+      el("button", { class: "pri-btn", type: "button", text: "Escribir clave", onclick: () => pedirUsuario() })));
+    return caja;
+  }
+  if (!horariosOk() && !esAdminNivel()) {
+    caja.append(aviso("El servicio es anterior a la versión 0.15.0 y no deja a los usuarios programar horarios. Hay que actualizar el servicio TeleHome."));
+    return caja;
+  }
+  const posibles = devs().filter(programable);
+  if (!posibles.length) { caja.append(aviso("No hay dispositivos que se puedan encender y apagar.")); return caja; }
+  caja.append(el("button", { class: "pri-btn wide", type: "button", text: "Nuevo horario", onclick: () => abrirHorario(null) }));
+  const lista = progs();
+  if (!lista.length) {
+    caja.append(el("div", { class: "hint", style: "text-align:center;padding:18px 4px", text: "Aún no hay horarios. Crea uno para encender o apagar algo a una hora, sin tocar nada." }));
+    return caja;
+  }
+  const rows = el("div", { class: "rows", style: "margin-top:16px" });
+  for (const x of lista) {
+    const editable = x.when && x.when.kind === "clock";
+    const sub = momentoProg(x.when) + ", " + diasProg(x.days) + (x.last_result ? " · última vez: " + x.last_result : "");
+    const lab = el("div", { class: "lab hor-lab", style: x.enabled ? "" : "opacity:.5", role: "button", tabindex: "0",
+      "aria-label": "Cambiar el horario: " + (x.value ? "encender " : "apagar ") + nombreProg(x.device),
+      onclick: () => editable ? abrirHorario(x) : toast("Este horario se cambia en TeleHome Pro.") },
+      el("b", { text: (x.value ? "Encender" : "Apagar") + " «" + nombreProg(x.device) + "»" }), el("small", { text: sub }));
+    const sw = el("button", { class: "sw", type: "button", role: "switch", "aria-checked": String(!!x.enabled),
+      "aria-label": (x.enabled ? "Desactivar" : "Activar") + " este horario",
+      onclick: async (e) => {
+        e.currentTarget.disabled = true;
+        try { await api("schedules/" + x.id, { method: "PUT", body: { enabled: !x.enabled } }); toast(x.enabled ? "Horario desactivado." : "Horario activado."); }
+        catch (err) { toast(err.message, true); }
+        await recargar();
+      } });
+    rows.append(el("div", { class: "row" }, lab, sw));
+  }
+  caja.append(rows, el("div", { class: "hint", text: "Toca un horario para cambiarlo. El interruptor lo activa o lo desactiva." }));
+  return caja;
+}
+
+/* Hoja para crear o cambiar un horario: dispositivo, encender o apagar, hora y días */
+function abrirHorario(x) {
+  const posibles = devs().filter(programable);
+  if (!posibles.length) return;
+  const bg = $("#sheetBg"), sh = $("#sheet");
+  if (cerrarHoja) cerrarHoja();
+  const cerrar = () => { bg.hidden = sh.hidden = true; sh.replaceChildren(); cerrarHoja = null; };
+  cerrarHoja = cerrar; bg.onclick = cerrar; bg.hidden = sh.hidden = false;
+  const e = {
+    device: x && posibles.some((d) => d.id === x.device) ? x.device : posibles[0].id,
+    value: x ? !!x.value : true,
+    time: x && x.when.time ? x.when.time : "08:00",
+    days: new Set(x ? x.days : [1, 2, 3, 4, 5, 6, 7]),
+    borrar: false, ocupado: false, msg: "",
+  };
+  const guardar = async () => {
+    if (!/^\d{2}:\d{2}$/.test(e.time)) { e.msg = "Elige la hora."; pinta(); return; }
+    const d = posibles.find((p) => p.id === e.device);
+    const body = { name: ((e.value ? "Encender " : "Apagar ") + d.name).slice(0, 40), device: e.device, action: "switch", value: e.value,
+      when: { kind: "clock", time: e.time }, days: [...e.days].sort(), enabled: x ? x.enabled : true };
+    e.ocupado = true; e.msg = ""; pinta();
+    try {
+      if (x) await api("schedules/" + x.id, { method: "PUT", body }); else await api("schedules", { method: "POST", body });
+      cerrar(); toast(x ? "Horario guardado." : "Horario creado."); await recargar();
+    } catch (ex) { e.ocupado = false; e.msg = ex.message; pinta(); }
+  };
+  const eliminar = async () => {
+    if (!e.borrar) { e.borrar = true; pinta(); return; }
+    e.ocupado = true; e.msg = ""; pinta();
+    try { await api("schedules/" + x.id, { method: "DELETE" }); cerrar(); toast("Horario eliminado."); await recargar(); }
+    catch (ex) { e.ocupado = false; e.borrar = false; e.msg = ex.message; pinta(); }
+  };
+  function pinta() {
+    const off = (b) => { b.disabled = e.ocupado; return b; };
+    const sel = off(el("select", { "aria-label": "Dispositivo", onchange: (ev) => { e.device = ev.target.value; } },
+      ...posibles.map((d) => el("option", { value: d.id, text: d.name, selected: d.id === e.device }))));
+    const orden = el("div", { class: "lz-seg", role: "group", "aria-label": "Orden" },
+      ...[[true, "Encender"], [false, "Apagar"]].map(([v, t]) => off(el("button", { type: "button", text: t, "aria-pressed": String(e.value === v),
+        onclick: () => { e.value = v; pinta(); } }))));
+    const hora = off(el("input", { type: "time", value: e.time, "aria-label": "Hora", oninput: (ev) => { e.time = ev.target.value; } }));
+    const dias = el("div", { class: "days", role: "group", "aria-label": "Días" },
+      ...DIAS_P.map(([l, n]) => off(el("button", { type: "button", text: l, "aria-pressed": String(e.days.has(n)),
+        "aria-label": ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"][n - 1],
+        onclick: () => { e.days.has(n) ? e.days.delete(n) : e.days.add(n); pinta(); } }))));
+    const atajos = el("div", { class: "lz-pre" },
+      ...[["Todos", [1, 2, 3, 4, 5, 6, 7]], ["Lunes a viernes", [1, 2, 3, 4, 5]], ["Fin de semana", [6, 7]]].map(([t, ds]) =>
+        off(el("button", { type: "button", class: "chip", text: t, onclick: () => { e.days = new Set(ds); pinta(); } }))));
+    const nota = el("div", { class: "hint", style: "padding:2px 2px 10px",
+      text: e.days.size ? "" : "Sin días marcados, se hará una sola vez: la próxima vez que llegue esa hora." });
+    const btns = el("div", { class: "btns" },
+      el("button", { type: "button", text: "Cancelar", onclick: cerrar }),
+      off(el("button", { type: "button", class: "pri", text: e.ocupado ? "Guardando…" : "Guardar", onclick: guardar })));
+    const cuerpo = [el("h2", { text: x ? "Cambiar horario" : "Nuevo horario" }),
+      el("div", { class: "fld" }, el("label", { text: "Dispositivo" }), sel),
+      el("div", { class: "fld" }, el("label", { text: "Orden" }), orden),
+      el("div", { class: "fld" }, el("label", { text: "Hora" }), hora),
+      el("div", { class: "fld" }, el("label", { text: "Días" }), dias, atajos), nota,
+      el("div", { class: "msg bad", text: e.msg }), btns];
+    if (x) cuerpo.push(off(el("button", { type: "button", class: "borrar", text: e.borrar ? "Toca otra vez para eliminar" : "Eliminar horario", onclick: eliminar })));
+    sh.replaceChildren(...cuerpo);
+  }
+  pinta();
+}
+
+/* ---------- pie: versión y autoría (ya no hay pestaña de Ajustes) ---------- */
+function pie() {
+  return el("div", { class: "foot" },
+    "TeleHomeFamily iPad v" + VERSION + (APP.state ? " · servicio " + APP.state.version : ""), el("br"),
+    "Rafael Puerto · Departamento de Ingeniería de Sistemas y Automática · Universidad Miguel Hernández de Elche", el("br"),
+    "Generado con IA · Revisado por el autor · Última modificación: " + MODIFICADO);
+}
+
+/* Clave de usuario: se escribe una vez y se recuerda; entra sola cuando caduca la sesión */
+function pedirUsuario(texto) {
+  hoja({ titulo: "Clave de usuario", texto: texto || "Escríbela una sola vez: se recuerda en este dispositivo y no caduca.",
+    campo: "Clave de usuario", ok: "Entrar",
+    onOk: async (pw) => {
+      if (!pw) return "Escribe la clave.";
+      try { await entrarUsuario(pw); } catch (e) { return e.status === 403 ? "La clave no es correcta." : e.message; }
+      toast("Listo: ya puedes manejar los dispositivos."); await recargar(); return "";
+    } });
+}
+
+
+/* Contraseña del servicio: se escribe aquí, sin diálogo del navegador, y se recuerda en este dispositivo */
+function pedirClaveServicio() {
+  hoja({ titulo: "Clave del servidor", texto: "El servidor TeleHome está protegido. Escríbela una sola vez: se recuerda en este dispositivo y no caduca.",
+    campo: "Clave del servidor", ok: "Conectar",
+    onOk: async (pw) => {
+      if (!pw) return "Escribe la contraseña.";
+      AUTH.set(pw); APP.base = null;   // se vuelve a buscar el servicio ya con la contraseña
+      const ok = await loadState();
+      if (!ok) return APP.needAuth ? "La clave no es correcta." : (APP.error || "No se pudo conectar.");
+      toast("Conectado al servicio."); await recargar(); return "";
+    } });
+}
+
+/* ---------- ciclo de actualización ---------- */
+function startPolling(onTick, getSeg = () => 5) {
+  let timer = null;
+  const tick = async () => { await onTick(); timer = document.hidden ? null : setTimeout(tick, getSeg() * 1000); };
+  const stop = () => { clearTimeout(timer); timer = null; };
+  document.addEventListener("visibilitychange", () => { if (document.hidden) stop(); else if (!timer) tick(); });
+  tick();
+  return { restart: () => { stop(); tick(); } };
+}
+
+/* ---------- aviso de conexión ---------- */
+function estadoCabecera() {
+  const hora = APP.updated ? new Date(APP.updated).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" }) : "";
+  if (APP.needAuth) return { nivel: "warn", txt: "Clave del servidor requerida" };
+  if (!APP.state) return APP.error ? { nivel: "bad", txt: "Sin conexión" } : { nivel: "idle", txt: "Conectando…" };
+  const n = devs().length, on = devs().filter(online).length;
+  if (!n) return { nivel: "idle", txt: "Sin dispositivos" };
+  const txt = (on === n ? (n === 1 ? "1 en línea" : "Todos en línea (" + n + ")") : on ? on + " de " + n + " en línea" : "Ninguno en línea") + (hora ? " · " + hora : "");
+  return { nivel: on === n ? "good" : on ? "warn" : "bad", txt };
+}
+function pintarCabecera() {
+  const e = estadoCabecera();
+  $("#sub").textContent = e.txt;
+  $("#dot").dataset.estado = e.nivel;
+  $("#estado").title = e.txt;
+}
+function pintarAviso() {
+  const b = $("#banner");
+  if (APP.needAuth) {
+    b.replaceChildren(APP.error || "El servidor pide su clave.",
+      el("button", { type: "button", text: "Escribir clave del servidor", onclick: pedirClaveServicio }));
+    b.hidden = false; return;
+  }
+  if (APP.error) { b.replaceChildren(APP.error + " Comprueba que el servicio está en marcha."); b.hidden = false; return; }
+  if (APP.state && pideClave() && !puedeMandar()) {
+    b.replaceChildren(APP.claveCambiada ? "La clave de usuario ha cambiado. Escribe la nueva." : "Falta la clave de usuario para manejar los dispositivos.",
+      el("button", { type: "button", text: "Escribir clave de usuario", onclick: () => pedirUsuario() }));
+    b.hidden = false; return;
+  }
+  b.hidden = true;
+}
+/* Las claves se piden solas, una vez por apertura, cuando faltan; si se cierra la hoja queda el aviso con su botón */
+const yaPedida = { serv: false, usu: false };
+function pedirSiFalta() {
+  if (cerrarHoja) return;
+  if (APP.needAuth && !AUTH.hdr && !yaPedida.serv) { yaPedida.serv = true; pedirClaveServicio(); return; }
+  if (!APP.needAuth && APP.state && pideClave() && !puedeMandar() && !ACCESO.get() && !yaPedida.usu) {
+    yaPedida.usu = true;
+    pedirUsuario(APP.claveCambiada ? "La clave de usuario ha cambiado. Escribe la nueva: se recordará de nuevo." : null);
+  }
+}
+
+/* =====================================================================
+   TeleHomeFamily para iPad — dispositivos y horarios en dos columnas
+   ===================================================================== */
+function pintar() {
+  pintarAviso(); pintarCabecera();
+  $("#aside").replaceChildren(el("h2", { class: "sec", text: "Dispositivos" }), panelDispositivos());
+  $("#main").replaceChildren(el("h2", { class: "sec", text: "Horarios" }), panelHorarios(), pie());
+  pedirSiFalta();
+}
+async function recargar() { await loadState(); pintar(); if (typeof luzId !== "undefined" && luzId) pintarLuz(); }
+
+$("#btnRefresh").addEventListener("click", async (e) => {
+  const b = e.currentTarget; b.classList.add("spin");
+  try {
+    const r = await forzarLectura();
+    if (r && r.refrescado === false) toast("Ya se actualizó hace un momento.");
+    else if (r && r.pendientes) toast(r.pendientes + " dispositivo(s) no respondieron a tiempo.");
+  } catch (err) { toast("No se pudo forzar la lectura: " + err.message); }
+  await loadState(); pintar();
+  setTimeout(() => b.classList.remove("spin"), 400);
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && cerrarHoja) cerrarHoja(); });
+
+pintar();
+startPolling(async () => { await loadState(); pintar(); }, () => 5);
+
+</script>
+</body>
+</html>

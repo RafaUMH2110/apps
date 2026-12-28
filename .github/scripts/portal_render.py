@@ -216,12 +216,17 @@ GROUP_INFO = {
         "icon": "radio-tower",
         "blurb": "Monitorización en vivo de la estación meteorológica personal y de los enchufes inteligentes del hogar, con histórico, gráficos y exportación.",
     },
+    "sctr": {
+        "label": "Sistemas de Control en Tiempo Real",
+        "icon": "cpu",
+        "blurb": "Simuladores y herramientas de apoyo para la asignatura Sistemas de Control en Tiempo Real.",
+    },
 }
 
 # Orden fijo en el que se muestran las secciones de familia cuando existen;
 # cualquier familia nueva que no esté en esta lista se añade al final, por
 # orden alfabético de su etiqueta (ver _group_order_for, más abajo).
-GROUP_ORDER_DEFAULT = ["consultar", "pdfs", "moda", "telemetria"]
+GROUP_ORDER_DEFAULT = ["consultar", "pdfs", "moda", "telemetria", "sctr"]
 
 # Clases de app: el portal principal agrupa las fichas por clase, en este
 # orden. La clase sale del atributo data-app-class de la propia app y, si no
@@ -973,12 +978,18 @@ THEME_INFO = {
         "color": "#1F6FB2",
         "lede": "Consulta asistida por IA de uso general.",
     },
+    "sctr": {
+        "label": "Sistemas de Control en Tiempo Real",
+        "icon": "code",
+        "color": "#2E4B6B",
+        "lede": "Simuladores y herramientas de apoyo para la asignatura Sistemas de Control en Tiempo Real.",
+    },
 }
 
 # Orden fijo en el que se muestran los contenedores de tema cuando existen;
 # cualquier tema nuevo que no esté en esta lista se añade al final, por
 # orden alfabético de su etiqueta.
-THEME_ORDER = ["moda", "telemetria", "pdfs", "consultar"]
+THEME_ORDER = ["moda", "telemetria", "sctr", "pdfs", "consultar"]
 
 # Iconos del sprite propio para cada versión (clase) de app.
 CLASE_ICON_TEMAS = {"normal": "grid", "lite": "feather", "pro": "zap", "promax": "rocket", "alumnos": "cap"}

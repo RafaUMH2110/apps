@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulador de planificación de CPU</title>
+<meta name="claude:search" content="Simulador didáctico de planificación de CPU. Se elige o se edita un conjunto de procesos y un algoritmo (FCFS, SJF, SRTF, Round Robin, prioridades, colas multinivel o realimentadas) y se ve paso a paso el flujo entre colas y CPU, el diagrama de Gantt, el cronograma y los tiempos de espera, retorno y respuesta. CPU scheduling simulator, Gantt chart.">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#0c1a26);--sup:light-dark(#eef3f8,#132636);--ink:light-dark(#10222f,#e8eff5);--ink2:light-dark(#4b6070,#a5b7c5);
+--lin:light-dark(#cbd6df,#2b4256);--azul:light-dark(#1b5e97,#7cbcf0);--azul-t:light-dark(#fff,#0c1a26);--cab:light-dark(#123a5c,#08131c);--marca:light-dark(#d9e8f5,#1d3d57);
+--p0:light-dark(#257de0,#338ced);--p1:light-dark(#f47230,#e76624);--p2:light-dark(#00b894,#00a888);--p3:light-dark(#f2a600,#d28e05);
+--p4:light-dark(#ee7fac,#e24d8b);--p5:light-dark(#008a17,#0aac23);--p6:light-dark(#6a4ce2,#9887ef);--p7:light-dark(#ec4647,#eb6263);
+--t0:#04101a;--t1:#04101a;--t2:#04101a;--t3:#04101a;--t4:#04101a;--t5:light-dark(#fff,#04101a);--t6:light-dark(#fff,#04101a);--t7:#04101a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Calibri,Carlito,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--cab);color:#fff;padding:18px max(16px,3vw)}
+header h1{font-size:clamp(26px,3.4vw,36px);line-height:1.1;margin:0;font-weight:700}
+header p{margin:4px 0 0;color:#c9dcec}
+h2{font-size:21px;line-height:1.2;margin:0 0 10px}h3{font-size:17px;margin:0 0 6px}
+main{display:grid;grid-template-columns:minmax(0,390px) minmax(0,1fr);align-items:start}
+#izq{background:var(--sup);padding:20px max(16px,1.5vw) 28px max(16px,3vw);display:grid;gap:28px;align-self:stretch;align-content:start}
+#der{padding:20px max(16px,3vw) 40px max(16px,2vw);display:grid;gap:34px}
+@media(max-width:940px){main{grid-template-columns:minmax(0,1fr)}#izq{padding-inline:16px}#der{padding-inline:16px}}
+button,select,input{font:inherit;color:inherit}
+button,select,input[type=number],input[type=text]{min-height:44px;border:1px solid var(--lin);border-radius:6px;background:var(--bg);padding:6px 10px}
+button{cursor:pointer}button:hover{border-color:var(--azul)}button:disabled{opacity:.45;cursor:default}
+button.pri{background:var(--azul);color:var(--azul-t);border-color:var(--azul);font-weight:700}
+:focus-visible{outline:3px solid var(--azul);outline-offset:2px}
+select{width:100%}label{display:block}
+.nota{color:var(--ink2);font-size:14.5px;margin:6px 0 0}
+.fila{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th{font-weight:600;text-align:right;font-size:14.5px;color:var(--ink2);padding:6px 8px;vertical-align:bottom;line-height:1.2}
+th small{display:block;font-weight:400;font-size:13px}
+td{text-align:right;padding:7px 8px;border-top:1px solid var(--lin)}
+th:first-child,td:first-child{text-align:left}
+#tp{table-layout:fixed}#tp th,#tp td{padding:3px;text-align:center;border:0}#tp th:first-child{width:23%}#tp th:last-child{width:38px}
+#tp input{width:100%;text-align:center;padding:4px 2px;-moz-appearance:textfield;appearance:textfield}
+#tp input::-webkit-inner-spin-button{appearance:none}
+#tp .nom{display:flex;align-items:center;gap:5px}#tp .nom i{flex:none}
+#tp button{padding:0;width:36px;border-color:transparent;background:none;font-size:20px;color:var(--ink2)}
+#tp .sin{opacity:.45}
+i.c{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px}
+#algs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#algs button{text-align:left;font-weight:600;line-height:1.15}#algs button[aria-pressed=true]{background:var(--azul);color:var(--azul-t);border-color:var(--azul)}
+#algs button:first-child{grid-column:1/-1}
+#par{display:grid;gap:10px;margin-top:12px}
+.campo{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:10px;align-items:center;line-height:1.25}
+.campo input{width:100%}.campo small{display:block;color:var(--ink2);font-size:13.5px}
+.cm{display:grid;grid-template-columns:minmax(0,1fr) 150px 64px;gap:8px;align-items:center}
+#mandos{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#mandos input[type=range]{flex:1 1 170px;min-height:44px;accent-color:var(--azul)}#mandos select{width:auto}
+#reloj{font-size:22px;font-weight:700;min-width:5.6em;font-variant-numeric:tabular-nums}
+#flujo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.3fr) minmax(0,1fr) minmax(0,1fr);gap:26px;margin-top:14px}
+#flujo>div{border:1px solid var(--lin);border-radius:8px;padding:10px;position:relative;min-height:148px}
+#flujo>div+div::before{content:"";position:absolute;left:-23px;top:50%;width:14px;height:2px;background:var(--ink2)}
+#flujo>div+div::after{content:"";position:absolute;left:-11px;top:calc(50% - 4px);border:5px solid transparent;border-left:7px solid var(--ink2);border-right:0}
+#flujo h3{font-size:15px}
+#fcpu{background:var(--marca)}
+.cola{display:grid;grid-template-columns:128px minmax(0,1fr);gap:8px;align-items:center;min-height:40px;border-top:1px solid var(--lin);font-size:14.5px;line-height:1.2}
+.cola:first-of-type{border-top:0}.cola span>small{color:var(--ink2);font-size:13px;display:block}
+.fs{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.f{display:inline-flex;gap:6px;align-items:baseline;border-radius:5px;padding:3px 8px;font-weight:700;line-height:1.3}
+.cola .f small,.f small{font-weight:400;font-size:13px;color:inherit;display:inline}
+.f.g{font-size:26px;padding:10px 16px}
+.vac{color:var(--ink2);font-size:14.5px}
+@media(max-width:700px){#flujo{grid-template-columns:1fr 1fr;gap:12px}#flujo>div{min-height:0}#flujo>div:nth-child(2){grid-column:1/-1;grid-row:1}#flujo>div+div::before,#flujo>div+div::after{display:none}#fcpu{grid-column:1/-1;grid-row:2}}
+#sucesos{min-height:78px;margin:12px 0 0;padding:10px 14px;background:var(--sup);border-radius:8px}
+#sucesos p{margin:0}
+#graf{display:grid;grid-template-columns:52px minmax(0,1fr)}
+#graf svg{display:block}#graf text{font-family:inherit;font-size:13px;fill:var(--ink2);font-variant-numeric:tabular-nums}
+#graf .b{font-weight:700;font-size:14px}#nomg text{fill:var(--ink);font-weight:700;font-size:14px}
+#ley{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14.5px;color:var(--ink2);margin-top:8px}#ley svg{vertical-align:-3px;margin-right:5px}
+#kpi{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-block:2px solid var(--azul);margin-bottom:14px}
+#kpi div{padding:10px 8px 8px 0;font-size:14.5px;color:var(--ink2);line-height:1.2}#kpi b{display:block;font-size:28px;color:var(--ink);line-height:1.15;font-variant-numeric:tabular-nums}
+@media(max-width:700px){#kpi{grid-template-columns:repeat(3,minmax(0,1fr))}}
+#comp tr[data-a]{cursor:pointer}#comp tr[data-a]:hover td{background:var(--sup)}#comp tr.sel td{background:var(--marca)}
+#comp td:first-child button{border:0;background:none;padding:0;text-align:left;font-weight:600;min-height:32px}
+#comp td b{color:var(--azul)}#comp .bar{width:34%}#comp .bar span{display:flex;align-items:center;gap:8px}#comp .bar i{height:14px;border-radius:0 4px 4px 0;background:var(--azul);min-width:2px}
+#comp{min-width:660px}#traza{min-width:560px}#traza td,#traza th{text-align:left}#res{min-width:560px}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);padding:6px 10px;border-radius:6px;font-size:14.5px;line-height:1.3;max-width:270px;z-index:9}
+#aviso{color:light-dark(#a3261d,#ff9d94);font-weight:600}#aviso:empty{display:none}
+summary{cursor:pointer;font-weight:700;font-size:18px;min-height:44px;display:flex;align-items:center}summary::before{content:"▸";margin-right:8px;color:var(--azul)}details[open] summary::before{content:"▾"}
+footer{background:var(--cab);color:#c9dcec;padding:16px max(16px,3vw);font-size:14.5px}
+</style>
+</head>
+<body data-app-title="Simulador de planificación de CPU" data-app-description="Simula paso a paso FCFS, SJF, SRTF, Round Robin, prioridades, colas multinivel y colas realimentadas sobre procesos de ejemplo o propios: flujo entre colas y CPU, diagrama de Gantt, cronograma, tiempos de espera, retorno y respuesta, y comparación de los siete algoritmos. Material de Sistemas de Control en Tiempo Real." data-categories="docencia,programacion" data-tags="planificacion,cpu,procesos,fcfs,sjf,srtf,round robin,prioridades,colas multinivel,colas realimentadas,gantt,cronograma,tiempo real,sistemas operativos" data-client-only="true">
+<header><h1>Simulador de planificación de CPU</h1><p>Sistemas de Control en Tiempo Real · Tema 4: Planificación de procesos</p></header>
+<main>
+<div id="izq">
+<section>
+<h2>Procesos</h2>
+<label for="ej">Conjunto de ejemplo</label>
+<select id="ej"></select>
+<p class="nota" id="ejd"></p>
+<div class="fila" id="prob" style="margin:8px 0 14px"></div>
+<table id="tp"><thead><tr><th scope="col">Nombre<th scope="col">Llegada<th scope="col">Ráfaga<th scope="col" id="hprio">Prior.<th scope="col" id="hcola">Cola<th></tr></thead><tbody id="tpb"></tbody></table>
+<div class="fila" style="margin-top:8px"><button id="mas" type="button">Añadir proceso</button><button id="azar" type="button">Al azar</button><button id="des" type="button">Deshacer</button></div>
+<p class="nota" id="notap"></p>
+<p id="aviso" role="status"></p>
+</section>
+<section>
+<h2>Algoritmo</h2>
+<div id="algs"></div>
+<p class="nota" id="algd"></p>
+<div id="par"></div>
+<div class="fila" style="margin-top:12px"><button id="defe" type="button">Restaurar parámetros por defecto</button></div>
+</section>
+</div>
+<div id="der">
+<section>
+<h2 id="tsim">Simulación</h2>
+<div id="mandos">
+<button class="pri" id="play" type="button">Simular</button>
+<button id="ant" type="button" aria-label="Retroceder una unidad de tiempo">−1</button>
+<button id="sig" type="button" aria-label="Avanzar una unidad de tiempo">+1</button>
+<input type="range" id="t" min="0" value="0" aria-label="Instante de la simulación">
+<span id="reloj"></span>
+<select id="vel" aria-label="Velocidad"><option value="1000">1 u/s<option value="500" selected>2 u/s<option value="200">5 u/s<option value="80">12 u/s</select>
+<button id="fin" type="button">Ver resultado</button>
+</div>
+<div id="flujo"></div>
+<div id="sucesos"></div>
+</section>
+<section>
+<h2>Diagrama de Gantt y cronograma</h2>
+<div id="graf"><svg id="nomg" width="52" aria-hidden="true"></svg><div class="scroll" id="gs" tabindex="0" aria-label="Diagrama de Gantt y cronograma; los mismos datos están en la tabla de resultados y en la traza"><svg id="g" role="img" aria-label="Diagrama de Gantt y cronograma"></svg></div></div>
+<div id="ley">
+<span><svg width="22" height="14"><rect y="1" width="22" height="12" rx="3" fill="var(--p0)"/></svg>Ejecuta</span>
+<span><svg width="22" height="14"><path d="M0 7H22" stroke="var(--ink2)" stroke-width="2" stroke-dasharray="3 3"/></svg>Espera en preparados</span>
+<span><svg width="12" height="14"><path d="M6 0V9M2 7L6 13L10 7" stroke="var(--ink)" fill="none" stroke-width="2"/></svg>Llegada</span>
+<span><svg width="12" height="14"><circle cx="6" cy="7" r="4" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/></svg>Fin</span>
+<span id="lcc"><svg width="22" height="14"><rect y="1" width="22" height="12" fill="var(--ink2)"/></svg>Cambio de contexto</span>
+<span>Pulsa en el gráfico para ir a ese instante</span>
+</div>
+</section>
+<section>
+<h2>Resultados</h2>
+<div id="kpi"></div>
+<div class="scroll"><table id="res"></table></div>
+<div class="fila" style="margin-top:10px"><button id="cop" type="button">Copiar tabla</button><span class="nota" id="copm" role="status"></span></div>
+</section>
+<section>
+<h2>Los siete algoritmos con estos procesos</h2>
+<div class="scroll"><table id="comp"></table></div>
+<p class="nota">En azul y negrita, el mejor valor de cada columna. Pulsa un algoritmo para simularlo. Cada uno usa los parámetros que tenga configurados.</p>
+</section>
+<section>
+<details id="dtr"><summary>Traza: qué ejecuta en cada intervalo y cómo queda la cola</summary><div class="scroll"><table id="traza"></table></div></details>
+<details><summary>Convenios de la simulación</summary>
+<ul style="max-width:75ch">
+<li>Un solo procesador, tiempo en unidades enteras y procesos sin E/S.</li>
+<li>Retorno = fin − llegada. Espera = retorno − ráfaga. Respuesta = desde la llegada hasta que ejecuta por primera vez.</li>
+<li>El proceso que llega en un instante entra en la cola antes que el expulsado en ese mismo instante.</li>
+<li>Los empates se resuelven por orden de llegada y, si coinciden, por el orden de la tabla. Un empate no expulsa al que ejecuta.</li>
+<li>El cambio de contexto se cuenta cuando la CPU pasa de un proceso a otro distinto; su coste, si no es 0, cuenta como espera. La primera carga no se cuenta.</li>
+<li>Con envejecimiento, la prioridad ganada se conserva mientras el proceso ejecuta y se pierde si lo expulsan.</li>
+<li>En las colas multinivel y realimentadas, el expulsado por una cola superior vuelve al principio de la suya y conserva lo que le quedaba de cuanto, salvo que se elija que vuelva al final.</li>
+<li>Utilización = tiempo ejecutando procesos / tiempo total desde t = 0. Productividad = procesos terminados / tiempo total.</li>
+</ul></details>
+</section>
+</div>
+</main>
+<footer>Rafael Puerto · Departamento de Ingeniería de Sistemas y Automática · Universidad Miguel Hernández<br>Contenido generado con IA · Revisado por el autor</footer>
+<div id="tip" hidden></div>
+<script>
+{
+/* ===== MOTOR DE SIMULACIÓN =====
+ * Avanza unidad a unidad. En cada instante t, en este orden:
+ *   1) llegadas  2) fin o agotamiento del cuanto  3) reinicio periódico (realimentadas)
+ *   4) expulsión  5) elección del siguiente  6) ejecución de [t, t+1)
+ * Así, el que llega en t entra en la cola antes que el expulsado en t (convenio del tema 4).
+ */
+const ALG = {
+  fcfs: { n: 'FCFS', d: 'Por orden de llegada. No expulsivo.' },
+  sjf: { n: 'SJF', d: 'Primero la ráfaga más corta. No expulsivo.' },
+  srtf: { n: 'SRTF (SRJF)', d: 'Primero el de menor tiempo restante. Es SJF con expulsión.' },
+  rr: { n: 'Round Robin', d: 'Turno rotatorio: cada proceso ejecuta como máximo un cuanto y vuelve al final de la cola.' },
+  prio: { n: 'Prioridades', d: 'Primero el más prioritario. Los empates se resuelven por orden de llegada.' },
+  ml: { n: 'Colas multinivel', d: 'Cada proceso pertenece a una cola fija (columna Cola). Solo se atiende una cola si las superiores están vacías.' },
+  mlfq: { n: 'Colas realimentadas', d: 'Todos entran en Q0. El que agota su cuanto baja a la cola siguiente.' },
+};
+const COLAS_ML = ['Sistema', 'Tiempo real', 'Interactivos', 'Por lotes'];
+const POL = { fcfs: 'FCFS', rr: 'RR', sjf: 'SJF', srtf: 'SRTF', prio: 'Prioridades', prioe: 'Prioridades exp.' };
+const porDefecto = () => ({
+  cc: 0,
+  rr: { q: 4 },
+  prio: { menor: true, exp: false, env: 0 },
+  ml: { colas: [{ pol: 'fcfs', q: 4 }, { pol: 'prioe', q: 4 }, { pol: 'rr', q: 4 }, { pol: 'sjf', q: 4 }], exp: true, vuelta: 'ini' },
+  mlfq: { q: [4, 8], boost: 0, exp: true, vuelta: 'ini' },
+});
+
+function simular(procs, alg, P) {
+  const ps = procs.map((p, i) => ({ ...p, i, resta: p.raf, nivel: 0, usado: 0, ini: null, fin: null, desde: 0, pcpu: 0 }));
+  const multi = alg === 'ml' || alg === 'mlfq';
+  const niv = alg === 'ml' ? P.ml.colas
+    : alg === 'mlfq' ? [...P.mlfq.q.map(q => ({ pol: 'rr', q })), { pol: 'fcfs' }]
+    : [{ pol: alg === 'prio' && P.prio.exp ? 'prioe' : alg, q: P.rr.q }];
+  const inter = multi && P[alg].exp, alFinal = multi && P[alg].vuelta === 'fin';
+  const env = alg === 'prio' ? P.prio.env : 0;
+  const base = p => P.prio.menor ? p.prio : -p.prio;
+  const tope = Math.min(...ps.map(base));
+  const efec = (p, t) => env ? Math.max(tope, base(p) - Math.floor((t - p.desde) / env)) : base(p);
+  const clave = (p, pol, t) => pol === 'sjf' || pol === 'srtf' ? p.resta : pol === 'prio' || pol === 'prioe' ? efec(p, t) : 0;
+  const colas = niv.map(() => []);
+  // Contenido de las colas en el orden en que se elegiría
+  const orden = (k, t) => {
+    const { pol } = niv[k];
+    return pol === 'fcfs' || pol === 'rr' ? colas[k]
+      : [...colas[k]].sort((a, b) => clave(a, pol, t) - clave(b, pol, t) || a.lle - b.lle || a.i - b.i);
+  };
+  const foto = t => colas.map((_, k) => orden(k, t).map(p => p.i));
+  const Q = k => alg === 'ml' ? COLAS_ML[k] : 'Q' + k;
+
+  const hist = [], evs = [], tramos = [];
+  let cur = null, ultimo = null, cc = 0, recien = false, tramo = null, hechos = 0, cambios = 0;
+  const cerrar = (t, motivo) => {
+    if (tramo) Object.assign(tramo, { fin: t, motivo, resta: tramo.p == null ? null : ps[tramo.p].resta });
+    if (tramo) tramos.push(tramo);
+    tramo = null;
+  };
+  const abrir = (t, tipo, p) => { tramo = { tipo, p: p ? p.i : null, nivel: p ? p.nivel : null, ini: t }; };
+
+  for (let t = 0; t < 20000; t++) {
+    const ev = [];
+    let cerrado = null;
+    const soltar = motivo => { cerrar(t, motivo); cerrado = tramos[tramos.length - 1]; cur = null; };
+    // 1) llegadas
+    for (const p of ps) if (p.lle === t) {
+      p.nivel = alg === 'ml' ? p.cola - 1 : 0; p.desde = t; colas[p.nivel].push(p);
+      ev.push(`Llega ${p.nom}${multi ? ` a ${Q(p.nivel)}` : ''}.`);
+    }
+    // 2) fin de ráfaga o de cuanto
+    if (cur && !cc && !recien) {
+      const { pol, q } = niv[cur.nivel];
+      if (cur.resta === 0) {
+        cur.fin = t; hechos++; ev.push(`Termina ${cur.nom}.`); soltar('termina');
+      } else if (pol === 'rr' && cur.usado >= q) {
+        const p = cur; p.usado = 0; p.desde = t;
+        if (alg === 'mlfq') { p.nivel++; ev.push(`${p.nom} agota su cuanto y baja a ${Q(p.nivel)}.`); }
+        else ev.push(`${p.nom} agota su cuanto${colas[p.nivel].length ? ' y vuelve al final de la cola' : ''}.`);
+        soltar('agota el cuanto'); colas[p.nivel].push(p);
+      }
+    }
+    // 3) reinicio periódico: todos vuelven a Q0
+    if (alg === 'mlfq' && P.mlfq.boost && t && t % P.mlfq.boost === 0 && hechos < ps.length) {
+      const bajan = colas.slice(1).flat();
+      if (bajan.length || (cur && cur.nivel)) {
+        for (const p of bajan) { p.nivel = 0; p.usado = 0; colas[0].push(p); }
+        for (let k = 1; k < colas.length; k++) colas[k] = [];
+        if (cur && cur.nivel) { cur.nivel = 0; cur.usado = 0; if (tramo.tipo === 'cpu') { const c = cur; cerrar(t, 'sube a Q0'); tramos[tramos.length - 1].cola = foto(t); abrir(t, 'cpu', c); } }
+        ev.push('Reinicio: todos los procesos vuelven a Q0.');
+      }
+    }
+    // 4) expulsión
+    if (cur && !cc && !recien) {
+      const p = cur, { pol } = niv[p.nivel];
+      const sup = inter ? colas.findIndex((c, k) => k < p.nivel && c.length) : -1;
+      if (sup >= 0) {
+        const o = orden(sup, t)[0];
+        ev.push(`${o.nom} expulsa a ${p.nom}: ${Q(sup)} tiene preferencia sobre ${Q(p.nivel)}.`);
+        p.desde = t; soltar('expulsado');
+        if (alFinal) { p.usado = 0; colas[p.nivel].push(p); } else colas[p.nivel].unshift(p);
+      } else if ((pol === 'srtf' || pol === 'prioe') && colas[p.nivel].length) {
+        const o = orden(p.nivel, t)[0];
+        const mia = pol === 'srtf' ? p.resta : p.pcpu;
+        if (clave(o, pol, t) < mia) {
+          ev.push(pol === 'srtf' ? `${o.nom} expulsa a ${p.nom}: le quedan ${o.resta} frente a ${p.resta}.`
+            : `${o.nom} expulsa a ${p.nom}: tiene más prioridad (${Math.abs(clave(o, pol, t))} frente a ${Math.abs(mia)}).`);
+          p.desde = t; soltar('expulsado'); colas[p.nivel].push(p);
+        }
+      }
+    }
+    if (cerrado) cerrado.cola = foto(t);
+    // 5) elección
+    if (hechos < ps.length && !cur) {
+      const k = colas.findIndex(c => c.length);
+      if (k >= 0) {
+        const { pol } = niv[k];
+        cur = orden(k, t)[0]; colas[k].splice(colas[k].indexOf(cur), 1);
+        cur.pcpu = efec(cur, t);
+        const porque = pol === 'sjf' ? `ráfaga más corta (${cur.resta})` : pol === 'srtf' ? `menor tiempo restante (${cur.resta})`
+          : pol === 'prio' || pol === 'prioe' ? `prioridad más alta (${Math.abs(cur.pcpu)}${cur.pcpu !== base(cur) ? ', por envejecimiento' : ''})` : 'primero de la cola';
+        if (tramo) { cerrar(t, ''); tramos[tramos.length - 1].cola = foto(t); }
+        if (cur !== ultimo) {
+          ev.push(`${cur.nom} pasa a la CPU: ${porque}${multi ? ` ${pol === 'fcfs' || pol === 'rr' ? '' : 'de '}${Q(k)}` : ''}.`);
+          if (ultimo) { cambios++; cc = P.cc; }
+        } else ev.push(`${cur.nom} sigue en la CPU.`);
+        if (cc) { ev.push('Cambio de contexto.'); abrir(t, 'cc', null); } else abrir(t, 'cpu', cur);
+      } else if (!tramo) { abrir(t, 'libre', null); ev.push('CPU ociosa: no hay procesos preparados.'); }
+    } else if (recien && !cc) { cerrar(t, ''); tramos[tramos.length - 1].cola = foto(t); abrir(t, 'cpu', cur); }
+    evs.push(ev);
+    if (hechos === ps.length) break;
+    // 6) ejecución de [t, t+1)
+    hist.push({ p: cur ? cur.i : null, cc: cc > 0, colas: foto(t), resta: ps.map(p => p.resta), nivel: ps.map(p => p.nivel) });
+    if (cc) { cc--; recien = true; }
+    else if (cur) { recien = false; if (cur.ini == null) cur.ini = t; cur.resta--; cur.usado++; ultimo = cur; }
+  }
+  const T = hist.length, n = ps.length, media = f => ps.reduce((s, p) => s + f(p), 0) / n;
+  const res = ps.map(p => ({ ini: p.ini, fin: p.fin, ret: p.fin - p.lle, esp: p.fin - p.lle - p.raf, resp: p.ini - p.lle, norm: (p.fin - p.lle) / p.raf }));
+  const ocup = ps.reduce((s, p) => s + p.raf, 0);
+  return { T, hist, evs, tramos, res, niv, cambios, nombreCola: Q,
+    esp: media(p => res[p.i].esp), ret: media(p => res[p.i].ret), resp: media(p => res[p.i].resp),
+    espMax: Math.max(...res.map(r => r.esp)), uso: ocup / T, prod: n / T, tcc: hist.filter(h => h.cc).length };
+}
+
+/* ===== EJEMPLOS ===== [nombre, llegada, ráfaga, prioridad, cola] */
+const EJEMPLOS = [
+  { id: 'clase', n: 'Ejemplo de clase: SJF y SRTF', p: [['P1',0,7,3,4],['P2',2,4,1,2],['P3',4,1,4,1],['P4',5,4,2,3]] },
+  { id: 'convoy', n: 'Efecto convoy', p: [['P1',0,24,3,4],['P2',0,3,1,3],['P3',0,3,2,3]] },
+  { id: 'prio', n: 'Ejemplo de clase: prioridades', p: [['P1',0,10,3,4],['P2',0,1,1,1],['P3',0,2,3,3],['P4',0,1,4,3],['P5',0,5,2,2]] },
+  { id: 'rr', n: 'Ejemplo de clase: Round Robin', p: [['P1',0,16,2,4],['P2',0,3,1,3],['P3',0,11,3,4]] },
+  { id: 'iguales', n: 'Ráfagas iguales', p: [['P1',0,8,4,3],['P2',0,8,2,3],['P3',0,8,3,3],['P4',0,8,1,3]] },
+  { id: 'inanicion', n: 'Inanición de un proceso largo', p: [['P1',0,12,5,4],['P2',1,3,1,3],['P3',4,3,1,3],['P4',7,3,1,3],['P5',10,3,1,3],['P6',13,3,1,3],['P7',16,3,1,3],['P8',19,3,1,3]] },
+  { id: 'inter', n: 'Interactivos frente a trabajos por lotes', p: [['L1',0,30,4,4],['L2',1,20,4,4],['I1',3,2,2,3],['I2',9,2,2,3],['I3',15,2,2,3],['I4',21,2,2,3]] },
+  { id: 'clases', n: 'Cuatro clases de procesos', p: [['S1',6,2,1,1],['T1',2,4,3,2],['T2',4,3,1,2],['I1',0,9,4,3],['I2',1,6,4,3],['L1',0,10,6,4],['L2',0,4,6,4]] },
+  { id: 'realim', n: 'Colas realimentadas Q0, Q1 y Q2', p: [['P1',0,35,3,4],['P2',0,14,2,3],['P3',2,5,1,3],['P4',30,6,1,3]] },
+  { id: 'ejer', n: 'Ejercicio 1 del tema', p: [['P1',0,8,3,4],['P2',1,4,1,3],['P3',2,9,4,4],['P4',3,5,2,3],['P5',4,2,5,1]] },
+  { id: 'ligera', n: 'Carga ligera con CPU ociosa', p: [['P1',0,3,2,3],['P2',6,4,3,4],['P3',12,2,1,2],['P4',13,2,4,3]] },
+];
+/* ===== FIN DEL MOTOR ===== */
+/* ===== INTERFAZ ===== */
+// Qué se ve en cada ejemplo y qué algoritmos conviene probar: [texto, algoritmo, parámetros]
+const GUIA = {
+  clase: ['El ejemplo de los apuntes. La espera media baja de 4 con SJF a 3 con SRTF, porque SRTF expulsa a P1 en cuanto llega P2.', [['SJF', 'sjf'], ['SRTF', 'srtf']]],
+  convoy: ['Un proceso largo llega primero y retrasa a los cortos: espera media 17 con FCFS y 3 con SJF.', [['FCFS', 'fcfs'], ['SJF', 'sjf']]],
+  prio: ['Todos llegan en t = 0 y un número menor es más prioritario. Espera media 8,2, aunque SJF la dejaría en 3,2.', [['Prioridades', 'prio'], ['SJF', 'sjf']]],
+  rr: ['Con cuanto 4 la espera media es 11. SJF la baja a 5,67, pero Round Robin da antes la primera respuesta.', [['RR, q = 4', 'rr', { rr: { q: 4 } }], ['RR, q = 1', 'rr', { rr: { q: 1 } }], ['RR, q = 20', 'rr', { rr: { q: 20 } }]]],
+  iguales: ['El caso desfavorable para Round Robin: la espera media sube de 12 a 18, aunque la respuesta baja de 12 a 6.', [['FCFS', 'fcfs'], ['Round Robin', 'rr']]],
+  inanicion: ['Siguen llegando procesos cortos. SRTF tiene la mejor media, 2,63, a costa de que P1 espere 21 unidades.', [['SRTF', 'srtf'], ['Prioridad expulsiva', 'prio', { prio: { menor: true, exp: true, env: 0 } }], ['Con envejecimiento', 'prio', { prio: { menor: true, exp: true, env: 2 } }]]],
+  inter: ['Dos trabajos largos por lotes y cuatro ráfagas interactivas. Con FCFS los interactivos esperan a los dos largos; con colas, responden casi al llegar.', [['FCFS', 'fcfs'], ['Multinivel', 'ml'], ['Realimentadas', 'mlfq']]],
+  clases: ['Procesos de sistema, de tiempo real, interactivos y por lotes, cada uno en su cola. Los de tiempo real expulsan a los interactivos y los de sistema a todos.', [['Multinivel', 'ml'], ['FCFS', 'fcfs']]],
+  realim: ['Con los cuantos de las transparencias, 8 y 16, P3 y P4 acaban en Q0, P2 baja a Q1 y P1 llega hasta Q2.', [['Q0 = 8, Q1 = 16', 'mlfq', { mlfq: { q: [8, 16], boost: 0, exp: true, vuelta: 'ini' } }], ['Q0 = 4, Q1 = 8', 'mlfq', { mlfq: { q: [4, 8], boost: 0, exp: true, vuelta: 'ini' } }]]],
+  ejer: ['Enunciado del primer ejercicio propuesto en los apuntes, con cuanto 3 para Round Robin.', [['RR, q = 3', 'rr', { rr: { q: 3 } }], ['SRTF', 'srtf']]],
+  ligera: ['Casi nunca hay dos procesos preparados a la vez: con los parámetros por defecto, los siete algoritmos dan lo mismo.', [['FCFS', 'fcfs'], ['Round Robin', 'rr']]],
+};
+const MAXP = 8, $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const num = (x, d = 2) => x.toLocaleString('es-ES', { maximumFractionDigits: d, minimumFractionDigits: Number.isInteger(+x.toFixed(d)) ? 0 : d });
+const copia = o => JSON.parse(JSON.stringify(o));
+const LIM = { lle: [0, 200], raf: [1, 99], prio: [0, 99], cola: [1, 4] };
+const deEj = id => EJEMPLOS.find(e => e.id === id).p.map(([nom, lle, raf, prio, cola], c) => ({ nom, lle, raf, prio, cola, c }));
+
+let E = { ej: 'clase', procs: deEj('clase'), alg: 'srtf', P: porDefecto() };
+let R, t = 0, reloj = null, pila = [];
+
+const entero = (v, a, b, def) => { v = Math.round(+v); return Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : def; };
+// Acepta solo estados guardados que tengan sentido
+function sanear(g) {
+  const d = porDefecto();
+  if (!g || !ALG[g.alg] || !Array.isArray(g.procs) || !g.procs.length) return null;
+  const usados = new Set();
+  const procs = g.procs.slice(0, MAXP).map((p, i) => {
+    let c = entero(p.c, 0, 7, i); while (usados.has(c)) c = (c + 1) % 8; usados.add(c);
+    return { nom: String(p.nom || 'P' + (i + 1)).slice(0, 4), c, lle: entero(p.lle, ...LIM.lle, 0), raf: entero(p.raf, ...LIM.raf, 1), prio: entero(p.prio, ...LIM.prio, 1), cola: entero(p.cola, ...LIM.cola, 1) };
+  });
+  const G = g.P || {}, v = x => x === 'fin' ? 'fin' : 'ini', q = Array.isArray(G.mlfq?.q) ? G.mlfq.q.slice(0, 3) : [];
+  return { ej: EJEMPLOS.some(e => e.id === g.ej) ? g.ej : '', procs, alg: g.alg, P: {
+    cc: entero(G.cc, 0, 5, 0), rr: { q: entero(G.rr?.q, 1, 99, 4) },
+    prio: { menor: G.prio?.menor !== false, exp: !!G.prio?.exp, env: entero(G.prio?.env, 0, 99, 0) },
+    ml: { colas: d.ml.colas.map((c, i) => ({ pol: POL[G.ml?.colas?.[i]?.pol] ? G.ml.colas[i].pol : c.pol, q: entero(G.ml?.colas?.[i]?.q, 1, 99, c.q) })), exp: G.ml?.exp !== false, vuelta: v(G.ml?.vuelta) },
+    mlfq: { q: q.length ? q.map((x, i) => entero(x, 1, 99, 4 << i)) : d.mlfq.q, boost: entero(G.mlfq?.boost, 0, 999, 0), exp: G.mlfq?.exp !== false, vuelta: v(G.mlfq?.vuelta) } } };
+}
+const guardar = () => { try { localStorage.setItem('sim-cpu', JSON.stringify(E)); } catch {} };
+const recordar = () => { pila.push(copia(E)); if (pila.length > 40) pila.shift(); $('des').disabled = false; };
+
+/* --- Panel de procesos --- */
+$('ej').innerHTML = EJEMPLOS.map(e => `<option value="${e.id}">${e.n}</option>`).join('') + '<option value="">Conjunto propio</option>';
+function pintarProcs() {
+  $('ej').value = E.ej;
+  const g = GUIA[E.ej];
+  $('ejd').textContent = g ? g[0] : 'Edita la tabla para definir tus procesos.';
+  $('prob').innerHTML = g ? '<span class="nota" style="margin:0">Prueba con</span>' + g[1].map((s, i) => `<button type="button" data-s="${i}">${s[0]}</button>`).join('') : '';
+  const c = (p, i, k, n) => `<td class="k-${k}"><input type="number" inputmode="numeric" id="p${i}-${k}" data-i="${i}" data-k="${k}" min="${LIM[k][0]}" max="${LIM[k][1]}" value="${p[k]}" aria-label="${n} de ${esc(p.nom)}"></td>`;
+  $('tpb').innerHTML = E.procs.map((p, i) => `<tr><td><span class="nom"><i class="c" style="background:var(--p${p.c})"></i><input type="text" id="p${i}-nom" data-i="${i}" data-k="nom" maxlength="4" value="${esc(p.nom)}" aria-label="Nombre del proceso ${i + 1}"></span></td>`
+    + c(p, i, 'lle', 'Llegada') + c(p, i, 'raf', 'Ráfaga') + c(p, i, 'prio', 'Prioridad') + c(p, i, 'cola', 'Cola')
+    + `<td><button type="button" data-q="${i}" aria-label="Quitar ${esc(p.nom)}" ${E.procs.length < 2 ? 'disabled' : ''}>×</button></td></tr>`).join('');
+  $('mas').disabled = E.procs.length >= MAXP;
+  usoColumnas();
+}
+function usoColumnas() {
+  const up = E.alg === 'prio' || (E.alg === 'ml' && E.P.ml.colas.some(c => c.pol.startsWith('prio'))), uc = E.alg === 'ml';
+  document.querySelectorAll('#tp .k-prio,#hprio').forEach(e => e.classList.toggle('sin', !up));
+  document.querySelectorAll('#tp .k-cola,#hcola').forEach(e => e.classList.toggle('sin', !uc));
+  $('notap').textContent = `Hasta ${MAXP} procesos. ` + (up && uc ? 'Colas: 1 sistema, 2 tiempo real, 3 interactivos, 4 por lotes.' : up ? `Prioridad: el número ${E.P.prio.menor ? 'menor' : 'mayor'} es el más prioritario.` : uc ? 'Colas: 1 sistema, 2 tiempo real, 3 interactivos, 4 por lotes.' : 'La prioridad y la cola no influyen en este algoritmo.');
+}
+$('ej').onchange = e => { recordar(); E.ej = e.target.value; if (E.ej) E.procs = deEj(E.ej); pintarProcs(); calcular(); };
+$('prob').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const [, a, par] = GUIA[E.ej][1][b.dataset.s]; recordar(); E.alg = a; if (par) Object.assign(E.P, copia(par)); pintarAlg(); calcular();
+};
+$('tpb').addEventListener('focusin', e => { if (e.target.dataset.k) e.target.dataset.antes = JSON.stringify(E); });
+$('tpb').oninput = e => {
+  const { i, k } = e.target.dataset, v = e.target.value; if (!k) return;
+  if (k === 'nom') { if (!v.trim()) return; E.procs[i].nom = v.trim(); }
+  else {
+    const n = Number(v), [a, b] = LIM[k];
+    if (v === '' || !Number.isInteger(n) || n < a || n > b) { $('aviso').textContent = `Escribe un número entero entre ${a} y ${b}.`; return; }
+    E.procs[i][k] = n; E.ej = ''; $('ej').value = ''; $('ejd').textContent = 'Conjunto propio, con tus cambios.'; $('prob').innerHTML = '';
+  }
+  $('aviso').textContent = ''; calcular();
+};
+$('tpb').onchange = e => {
+  const { i, k, antes } = e.target.dataset; if (!k) return;
+  e.target.value = E.procs[i][k]; $('aviso').textContent = '';
+  if (antes && antes !== JSON.stringify(E)) { pila.push(JSON.parse(antes)); $('des').disabled = false; }
+  e.target.dataset.antes = JSON.stringify(E);
+};
+$('tpb').onclick = e => { const b = e.target.closest('button'); if (!b) return; recordar(); E.procs.splice(b.dataset.q, 1); E.ej = ''; pintarProcs(); calcular(); $('mas').focus(); };
+const libre = () => [0, 1, 2, 3, 4, 5, 6, 7].find(c => !E.procs.some(p => p.c === c));
+$('mas').onclick = () => {
+  recordar(); let k = E.procs.length + 1; while (E.procs.some(p => p.nom === 'P' + k)) k++;
+  E.procs.push({ nom: 'P' + k, lle: Math.max(...E.procs.map(p => p.lle)), raf: 5, prio: 3, cola: 3, c: libre() }); E.ej = ''; pintarProcs(); calcular();
+};
+$('azar').onclick = () => {
+  recordar(); const r = (a, b) => a + Math.floor(Math.random() * (b - a + 1)), n = r(4, 6); let l = 0;
+  E.procs = Array.from({ length: n }, (_, i) => { const raf = Math.random() < .3 ? r(10, 20) : r(1, 7); if (i) l += r(0, 4); return { nom: 'P' + (i + 1), lle: l, raf, prio: r(1, 5), cola: raf > 9 ? 4 : r(1, 3), c: i }; });
+  E.ej = ''; pintarProcs(); calcular();
+};
+$('des').onclick = () => { if (!pila.length) return; E = pila.pop(); $('des').disabled = !pila.length; pintarProcs(); pintarAlg(); calcular(); };
+$('des').disabled = true;
+
+/* --- Panel de algoritmo --- */
+function pintarAlg() {
+  $('algs').innerHTML = Object.entries(ALG).map(([k, a]) => `<button type="button" data-a="${k}" aria-pressed="${k === E.alg}">${a.n}</button>`).join('');
+  $('algd').textContent = ALG[E.alg].d;
+  const P = E.P, N = (id, l, s, v, a, b) => `<div class="campo"><label for="${id}">${l}<small>${s}</small></label><input type="number" inputmode="numeric" id="${id}" data-r="${id}" min="${a}" max="${b}" value="${v}"></div>`;
+  const S = (id, l, v, ops) => `<div class="campo"><label for="${id}">${l}</label><select id="${id}" data-r="${id}">${ops.map(([x, n]) => `<option value="${x}" ${String(x) === String(v) ? 'selected' : ''}>${n}</option>`).join('')}</select></div>`;
+  const sent = S('prio.menor', 'Más prioritario', P.prio.menor, [[true, 'Número menor'], [false, 'Mayor (POSIX)']]);
+  const col = k => S(k + '.exp', 'Una cola superior expulsa', P[k].exp, [[true, 'Sí'], [false, 'No']]) + S(k + '.vuelta', 'El expulsado vuelve', P[k].vuelta, [['ini', 'Al principio'], ['fin', 'Al final']]);
+  $('par').innerHTML = ({
+    rr: () => N('rr.q', 'Cuanto q', 'por defecto 4', P.rr.q, 1, 99),
+    prio: () => sent + S('prio.exp', 'Expulsión', P.prio.exp, [[false, 'No expulsiva'], [true, 'Expulsiva']]) + N('prio.env', 'Envejecimiento', 'sube un nivel cada tantas unidades de espera; 0 lo desactiva', P.prio.env, 0, 99),
+    ml: () => P.ml.colas.map((c, i) => `<div class="cm"><label for="ml.colas.${i}.pol">${i + 1}. ${COLAS_ML[i]}</label><select id="ml.colas.${i}.pol" data-r="ml.colas.${i}.pol">${Object.entries(POL).map(([k, n]) => `<option value="${k}" ${k === c.pol ? 'selected' : ''}>${n}</option>`).join('')}</select>${c.pol === 'rr' ? `<input type="number" inputmode="numeric" id="ml.colas.${i}.q" data-r="ml.colas.${i}.q" min="1" max="99" value="${c.q}" aria-label="Cuanto de la cola ${COLAS_ML[i]}" title="Cuanto">` : ''}</div>`).join('') + (P.ml.colas.some(c => c.pol.startsWith('prio')) ? sent : '') + col('ml'),
+    mlfq: () => S('niveles', 'Número de colas', P.mlfq.q.length + 1, [[2, '2'], [3, '3'], [4, '4']]) + P.mlfq.q.map((q, i) => N('mlfq.q.' + i, `Cuanto de Q${i}`, 'Round Robin', q, 1, 99)).join('') + `<p class="nota" style="margin:0">Q${P.mlfq.q.length}, la última, es FCFS.</p>` + N('mlfq.boost', 'Reinicio periódico', 'todos vuelven a Q0 cada tantas unidades; 0 lo desactiva', P.mlfq.boost, 0, 999) + col('mlfq'),
+  }[E.alg] || (() => ''))() + N('cc', 'Coste del cambio de contexto', 'en unidades de tiempo, para todos los algoritmos', P.cc, 0, 5);
+}
+$('algs').onclick = e => { const b = e.target.closest('button'); if (b) elegir(b.dataset.a); };
+function elegir(a) { recordar(); E.alg = a; pintarAlg(); calcular(); }
+$('par').onchange = e => {
+  const r = e.target.dataset.r; if (!r) return; recordar();
+  if (r === 'niveles') { const n = e.target.value - 1, q = E.P.mlfq.q; while (q.length < n) q.push(Math.min(99, q[q.length - 1] * 2)); q.length = n; }
+  else {
+    const k = r.split('.'), u = k.pop(), o = k.reduce((x, y) => x[y], E.P);
+    o[u] = e.target.type === 'number' ? (e.target.value === '' ? o[u] : entero(e.target.value, +e.target.min, +e.target.max, o[u])) : { true: true, false: false }[e.target.value] ?? e.target.value;
+  }
+  pintarAlg(); $(e.target.id)?.focus(); calcular();
+};
+$('defe').onclick = () => { recordar(); E.P = porDefecto(); pintarAlg(); calcular(); };
+
+/* --- Cálculo y resultados --- */
+function calcular() {
+  parar(); usoColumnas(); R = simular(E.procs, E.alg, E.P); t = R.T; $('t').max = R.T;
+  const T = { rr: `, q = ${E.P.rr.q}`, prio: E.P.prio.exp ? ', expulsiva' : ', no expulsiva' }[E.alg] || '';
+  $('tsim').textContent = `Simulación con ${/^(prio|ml)/.test(E.alg) ? ALG[E.alg].n.toLowerCase() : ALG[E.alg].n}${T}`;
+  $('lcc').hidden = !E.P.cc;
+  comparar(); traza(); pintar(); guardar(); $('gs').scrollLeft = 0;
+}
+const ficha = (i, extra, g) => { const p = E.procs[i]; return `<span class="f${g ? ' g' : ''}" style="background:var(--p${p.c});color:var(--t${p.c})">${esc(p.nom)}${extra == null ? '' : `<small>${extra}</small>`}</span>`; };
+const desc = (n, k) => E.alg === 'ml' ? [COLAS_ML[k], POL[n.pol] + (n.pol === 'rr' ? ` q = ${n.q}` : '')] : E.alg === 'mlfq' ? ['Q' + k, n.pol === 'rr' ? `RR q = ${n.q}` : 'FCFS'] : null;
+
+function pintar() {
+  const h = R.hist[t], fin = t >= R.T, n = E.procs.map((_, i) => i);
+  $('t').value = t; $('reloj').textContent = `t = ${t} de ${R.T}`; $('ant').disabled = t <= 0; $('sig').disabled = fin; $('fin').disabled = fin;
+  $('play').textContent = reloj ? 'Pausar' : fin || t === 0 ? 'Simular' : 'Continuar';
+  const por = n.filter(i => E.procs[i].lle > t), hechos = n.filter(i => R.res[i].fin <= t).sort((a, b) => R.res[a].fin - R.res[b].fin);
+  const vac = s => `<span class="vac">${s}</span>`, colas = h ? h.colas : R.niv.map(() => []);
+  $('flujo').innerHTML = `<div><h3>Por llegar</h3><div class="fs">${por.map(i => ficha(i, 't = ' + E.procs[i].lle)).join('') || vac('Ninguno')}</div></div>`
+    + `<div><h3>${R.niv.length > 1 ? 'Colas de preparados' : 'Cola de preparados'}</h3>${colas.map((c, k) => { const d = desc(R.niv[k], k), f = `<div class="fs">${c.map(i => ficha(i, h.resta[i])).join('') || vac('Vacía')}</div>`; return d ? `<div class="cola"><span>${d[0]}<small>${d[1]}</small></span>${f}</div>` : f; }).join('')}</div>`
+    + `<div id="fcpu"><h3>CPU</h3>${!h ? vac('Libre') : h.cc ? vac(`Cambio de contexto hacia ${esc(E.procs[h.p].nom)}`) : h.p == null ? vac('Ociosa') : ficha(h.p, null, 1) + `<div class="nota">Le ${h.resta[h.p] === 1 ? 'queda' : 'quedan'} ${h.resta[h.p]}${E.alg === 'mlfq' ? `, en Q${h.nivel[h.p]}` : ''}</div>`}</div>`
+    + `<div><h3>Terminados</h3><div class="fs">${hechos.map(i => ficha(i, 't = ' + R.res[i].fin)).join('') || vac('Ninguno')}</div></div>`;
+  const ev = R.evs[t];
+  $('sucesos').innerHTML = `<p><strong>t = ${t}</strong></p>` + (ev.length ? `<p>${esc(ev.join(' '))}</p>` : `<p class="vac">${h && h.p != null ? `${esc(E.procs[h.p].nom)} sigue en la CPU.` : 'Sin cambios.'}</p>`);
+  dibujar(); resultados();
+}
+function resultados() {
+  const fin = t >= R.T, v = (x, d) => fin ? num(x, d) : '–';
+  $('kpi').innerHTML = [[v(R.esp), 'Espera media'], [v(R.ret), 'Retorno medio'], [v(R.resp), 'Respuesta media'], [fin ? num(R.uso * 100, 1) + ' %' : '–', 'Utilización de la CPU'], [v(R.prod, 3), 'Procesos por unidad de tiempo'], [v(R.cambios), 'Cambios de contexto']].map(([b, s]) => `<div><b>${b}</b>${s}</div>`).join('');
+  const C = (x, ok) => `<td>${ok ? num(x) : '–'}</td>`;
+  $('res').innerHTML = '<thead><tr><th>Proceso<th>Llegada<th>Ráfaga<th>Inicio<th>Fin<th>Retorno<small>fin − llegada</small><th>Espera<small>retorno − ráfaga</small><th>Respuesta<small>inicio − llegada</small><th>Retorno / ráfaga</tr></thead><tbody>'
+    + E.procs.map((p, i) => { const r = R.res[i], a = r.ini <= t && (fin || r.ini < t), b = r.fin <= t; return `<tr><td><i class="c" style="background:var(--p${p.c})"></i> ${esc(p.nom)}</td>${C(p.lle, 1)}${C(p.raf, 1)}${C(r.ini, a)}${C(r.fin, b)}${C(r.ret, b)}${C(r.esp, b)}${C(r.resp, a)}${C(r.norm, b)}</tr>`; }).join('') + '</tbody>';
+}
+function comparar() {
+  const f = Object.keys(ALG).map(a => ({ a, r: a === E.alg ? R : simular(E.procs, a, E.P) })), mx = Math.max(...f.map(x => x.r.esp), .01);
+  const mej = k => Math.min(...f.map(x => x.r[k])), igual = k => f.every(x => Math.abs(x.r[k] - f[0].r[k]) < 1e-9), c = (r, k) => Math.abs(r[k] - mej(k)) < 1e-9 && !igual(k) ? `<b>${num(r[k])}</b>` : num(r[k]);
+  $('comp').innerHTML = '<thead><tr><th>Algoritmo<th style="text-align:left">Espera media<th>Retorno medio<th>Respuesta media<th>Espera máxima<th>Cambios de contexto</tr></thead><tbody>'
+    + f.map(({ a, r }) => `<tr data-a="${a}" class="${a === E.alg ? 'sel' : ''}"><td><button type="button">${ALG[a].n}</button></td><td class="bar"><span><i style="width:${r.esp / mx * 75}%"></i>${c(r, 'esp')}</span></td><td>${c(r, 'ret')}</td><td>${c(r, 'resp')}</td><td>${c(r, 'espMax')}</td><td>${c(r, 'cambios')}</td></tr>`).join('') + '</tbody>';
+}
+$('comp').onclick = e => { const f = e.target.closest('tr[data-a]'); if (f) { elegir(f.dataset.a); $('comp').querySelector(`tr[data-a=${f.dataset.a}] button`).focus({ preventScroll: true }); } };
+function traza() {
+  const nom = i => esc(E.procs[i].nom);
+  $('traza').innerHTML = '<thead><tr><th>Intervalo<th>Ejecuta<th>Le queda<th>Por qué acaba<th>Preparados después</tr></thead><tbody>' + R.tramos.map(s => {
+    const q = (s.cola || []).map((c, k) => c.length ? (R.niv.length > 1 ? esc(R.nombreCola(k)) + ': ' : '') + c.map(nom).join(', ') : '').filter(Boolean).join(' · ') || 'vacía';
+    return `<tr><td>${s.ini}-${s.fin}</td><td>${s.tipo === 'cpu' ? nom(s.p) + (E.alg === 'mlfq' ? ` (Q${s.nivel})` : '') : s.tipo === 'cc' ? 'Cambio de contexto' : 'Ociosa'}</td><td>${s.tipo === 'cpu' ? s.resta : ''}</td><td>${s.motivo || ''}</td><td>${q}</td></tr>`;
+  }).join('') + '</tbody>';
+}
+$('cop').onclick = async () => {
+  const filas = [['Proceso', 'Llegada', 'Ráfaga', 'Inicio', 'Fin', 'Retorno', 'Espera', 'Respuesta'], ...E.procs.map((p, i) => { const r = R.res[i]; return [p.nom, p.lle, p.raf, r.ini, r.fin, r.ret, r.esp, r.resp]; }), ['Media', '', '', '', '', num(R.ret), num(R.esp), num(R.resp)]];
+  try { await navigator.clipboard.writeText(filas.map(f => f.join('\t')).join('\n')); $('copm').textContent = 'Copiada. Pégala en una hoja de cálculo.'; } catch { $('copm').textContent = 'El navegador no permite copiar. Selecciona la tabla a mano.'; }
+  setTimeout(() => $('copm').textContent = '', 4000);
+};
+
+/* --- Gantt y cronograma --- */
+const Y = 26, HG = 34, F = 34; let U = 20;
+function dibujar() {
+  const W = $('gs').clientWidth || 600, T = R.T, n = E.procs.length, y0 = Y + HG + 46, H = y0 + n * F + 26;
+  U = Math.max((W - 24) / T, 9); const w = Math.max(W, U * T + 24), x = v => 8 + v * U;
+  $('g').setAttribute('width', w); $('g').setAttribute('height', H); $('nomg').setAttribute('height', H);
+  $('nomg').innerHTML = `<text x="0" y="${Y + 22}">CPU</text>` + E.procs.map((p, i) => `<text x="0" y="${y0 + i * F + 22}">${esc(p.nom)}</text>`).join('');
+  const paso = [1, 2, 5, 10, 20, 50, 100].find(s => s * U >= 26) || 200; let s = '';
+  for (let k = 0; k <= T; k += paso) s += `<path d="M${x(k)} ${y0}V${H - 22}" stroke="var(--lin)"/><text x="${x(k)}" y="${H - 6}" text-anchor="middle">${k}</text>`;
+  // Diagrama de Gantt
+  s += `<rect x="${x(0)}" y="${Y}" width="${T * U}" height="${HG}" fill="var(--sup)"/>`;
+  let ult = -99;
+  for (const r of R.tramos) {
+    if (r.ini >= t && t < T) break;
+    const f = Math.min(r.fin, t), a = (f - r.ini) * U, p = r.p == null ? null : E.procs[r.p];
+    const tip = r.tipo === 'cpu' ? `${p.nom}, de ${r.ini} a ${r.fin} (${r.fin - r.ini} u). ${R.niv.length > 1 ? `Cola ${R.nombreCola(r.nivel)}. ` : ''}Después: ${r.motivo}${r.resta ? `, le quedan ${r.resta}` : ''}.` : `${r.tipo === 'cc' ? 'Cambio de contexto' : 'CPU ociosa'}, de ${r.ini} a ${r.fin}.`;
+    if (r.tipo !== 'libre') s += `<rect data-tip="${esc(tip)}" x="${x(r.ini) + 1}" y="${Y}" width="${Math.max(1, a - 2)}" height="${HG}" rx="${r.tipo === 'cc' ? 0 : 4}" fill="${p ? `var(--p${p.c})` : 'var(--ink2)'}"/>`;
+    else s += `<rect data-tip="${esc(tip)}" x="${x(r.ini) + 1}" y="${Y + 1}" width="${Math.max(1, a - 2)}" height="${HG - 2}" fill="none" stroke="var(--ink2)" stroke-dasharray="4 4"/>`;
+    if (p && a > p.nom.length * 8.5 + 4) s += `<text class="b" pointer-events="none" x="${x(r.ini) + a / 2}" y="${Y + 22}" text-anchor="middle" style="fill:var(--t${p.c})">${esc(p.nom)}</text>`;
+    if (x(r.ini) - ult > 19) { s += `<text x="${x(r.ini)}" y="${Y + HG + 17}" text-anchor="middle">${r.ini}</text>`; ult = x(r.ini); }
+  }
+  if (t >= T && x(T) - ult > 19) s += `<text x="${x(T)}" y="${Y + HG + 17}" text-anchor="middle">${T}</text>`;
+  // Cronograma: estado de cada proceso en cada unidad
+  E.procs.forEach((p, i) => {
+    const y = y0 + i * F, fin = R.res[i].fin; let k = p.lle;
+    while (k < Math.min(fin, t)) {
+      const est = j => { const h = R.hist[j]; return h.p === i && !h.cc ? 1 + h.nivel[i] : 0; }, e = est(k); let j = k + 1; while (j < Math.min(fin, t) && est(j) === e) j++;
+      s += e ? `<rect data-tip="${esc(`${p.nom} ejecuta de ${k} a ${j}${R.niv.length > 1 ? ` en ${R.nombreCola(e - 1)}` : ''}.`)}" x="${x(k)}" y="${y + 6}" width="${(j - k) * U}" height="20" rx="3" fill="var(--p${p.c})"/>` + (E.alg === 'mlfq' && (j - k) * U > 24 ? `<text pointer-events="none" x="${x((k + j) / 2)}" y="${y + 21}" text-anchor="middle" style="fill:var(--t${p.c})">Q${e - 1}</text>` : '')
+        : `<path d="M${x(k)} ${y + 16}H${x(j)}" stroke="var(--ink2)" stroke-width="2" stroke-dasharray="3 3"/><rect data-tip="${esc(`${p.nom} espera de ${k} a ${j}.`)}" x="${x(k)}" y="${y + 6}" width="${(j - k) * U}" height="20" fill="transparent"/>`;
+      k = j;
+    }
+    if (p.lle <= t) s += `<path data-tip="${esc(`${p.nom} llega en ${p.lle}.`)}" d="M${x(p.lle)} ${y - 3}V${y + 8}M${x(p.lle) - 4} ${y + 4}L${x(p.lle)} ${y + 10}L${x(p.lle) + 4} ${y + 4}" stroke="var(--ink)" stroke-width="2" fill="none"/>`;
+    if (fin <= t) s += `<circle data-tip="${esc(`${p.nom} termina en ${fin}.`)}" cx="${x(fin)}" cy="${y + 16}" r="5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/>`;
+  });
+  if (t < T) s += `<path d="M${x(t)} ${Y - 6}V${H - 20}" stroke="var(--ink)" stroke-width="2"/><text class="b" x="${Math.max(24, x(t))}" y="14" text-anchor="middle" style="fill:var(--ink)">t = ${t}</text>`;
+  $('g').innerHTML = s;
+  if (reloj && w > W) { const X = x(t), L = $('gs'); if (X > L.scrollLeft + W - 60 || X < L.scrollLeft) L.scrollLeft = X - W / 3; }
+}
+$('g').onclick = e => { parar(); ir(Math.round((e.clientX - $('g').getBoundingClientRect().left - 8) / U)); };
+$('g').onpointermove = e => { const d = e.target.dataset.tip, T = $('tip'); T.hidden = !d; if (!d) return; T.textContent = d; T.style.left = Math.max(8, Math.min(innerWidth - T.offsetWidth - 8, e.clientX + 12)) + 'px'; T.style.top = (e.clientY > innerHeight - 90 ? e.clientY - T.offsetHeight - 12 : e.clientY + 16) + 'px'; };
+$('g').onpointerleave = () => { $('tip').hidden = true; };
+
+/* --- Reproducción --- */
+function ir(v) { t = Math.max(0, Math.min(R.T, v)); if (t >= R.T) parar(); pintar(); }
+function parar() { clearInterval(reloj); reloj = null; }
+function arrancar() { parar(); reloj = setInterval(() => ir(t + 1), +$('vel').value); }
+$('play').onclick = () => { if (reloj) { parar(); pintar(); } else { if (t >= R.T) t = 0; arrancar(); pintar(); } };
+$('ant').onclick = () => { parar(); ir(t - 1); }; $('sig').onclick = () => { parar(); ir(t + 1); };
+$('fin').onclick = () => { parar(); ir(R.T); }; $('t').oninput = e => { parar(); ir(+e.target.value); };
+$('vel').onchange = () => { if (reloj) arrancar(); };
+
+try { E = sanear(JSON.parse(localStorage.getItem('sim-cpu'))) || E; } catch {}
+pintarProcs(); pintarAlg(); calcular();
+const ro = new ResizeObserver(() => dibujar()); ro.observe($('gs'));
+}
+</script>
+</body>
+</html>
